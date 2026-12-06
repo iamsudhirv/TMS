@@ -77,7 +77,7 @@ gem "shoulda-matchers", "~> 8.0", groups: [ :development, :test ]
 gem "faker", "~> 3.8", groups: [ :development, :test ]
 gem "rubocop-rails", "~> 2.38", groups: [ :development, :test ]
 
-gem "rubocop-rspec", "~> 3.10", groups: [ :development, :test ]
+gem "rubocop-rspec", "~> 3.11", groups: [ :development, :test ]
 
 gem "bootstrap", "~> 5.3"
 gem "csv"

@@ -1,0 +1,16 @@
+[Unit]
+Description=Tasku Sidekiq worker (own Redis DB, separate from anione.in)
+After=network.target postgresql.service redis-server.service
+
+[Service]
+Type=simple
+User=deploy
+WorkingDirectory=/var/www/tasku/current
+EnvironmentFile=/var/www/tasku/shared/.env
+Environment=RAILS_ENV=production RAILS_LOG_TO_STDOUT=1
+ExecStart=/home/deploy/.rbenv/shims/bundle exec sidekiq -C config/sidekiq.yml
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

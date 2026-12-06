@@ -1,0 +1,16 @@
+[Unit]
+Description=Tasku web (Puma) - issues.anione.in
+After=network.target postgresql.service redis-server.service
+
+[Service]
+Type=simple
+User=deploy
+WorkingDirectory=/var/www/tasku/current
+EnvironmentFile=/var/www/tasku/shared/.env
+Environment=RAILS_ENV=production RAILS_LOG_TO_STDOUT=1
+ExecStart=/home/deploy/.rbenv/shims/bundle exec puma -b tcp://127.0.0.1:3010 -C config/puma.rb
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

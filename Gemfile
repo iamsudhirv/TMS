@@ -53,6 +53,11 @@ end
 group :development do
   # Use console on exceptions pages [https://github.com/rails/web-console]
   gem "web-console"
+
+  # Deploy to a plain Ubuntu server over SSH (see deploy/DEPLOY_CAPISTRANO.md). Docker/Kamal stay available.
+  gem "capistrano", "~> 3.19", require: false
+  gem "capistrano-rails", "~> 1.7", require: false
+  gem "capistrano-rbenv", "~> 2.2", require: false
 end
 
 group :test do

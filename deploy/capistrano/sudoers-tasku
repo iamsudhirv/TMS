@@ -1,0 +1,2 @@
+# /etc/sudoers.d/tasku  (edit with: sudo visudo -f /etc/sudoers.d/tasku)
+deploy ALL=(root) NOPASSWD: /bin/systemctl restart tasku-web tasku-worker, /bin/systemctl --no-pager status tasku-web tasku-worker

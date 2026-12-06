@@ -1,0 +1,62 @@
+# Self-hosting / staging stack: web + Sidekiq worker + PostgreSQL + Redis.
+#   cp .env.example .env   # fill in RAILS_MASTER_KEY, TASKU_DATABASE_PASSWORD, APP_HOST, SMTP_*
+#   docker compose up -d --build
+# Put a TLS-terminating proxy (Caddy, nginx, a cloud load balancer) in front of port 3000 —
+# production forces HTTPS and trusts X-Forwarded-Proto.
+x-app: &app
+  build: .
+  env_file: .env
+  environment:
+    RAILS_ENV: production
+    DATABASE_HOST: db
+    REDIS_URL: redis://redis:6379/0
+    RAILS_LOG_TO_STDOUT: "1"
+  depends_on:
+    db: { condition: service_healthy }
+    redis: { condition: service_healthy }
+  volumes:
+    - storage:/rails/storage
+  restart: unless-stopped
+
+services:
+  web:
+    <<: *app
+    # Bound to localhost only: the host's nginx terminates TLS for issues.anione.in and proxies here (see deploy/).
+    ports: ["127.0.0.1:${WEB_PORT:-3000}:80"]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-H", "X-Forwarded-Proto: https", "http://localhost:80/up"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+  worker:
+    <<: *app
+    command: ["bundle", "exec", "sidekiq", "-C", "config/sidekiq.yml"]
+    entrypoint: []
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: tasku
+      POSTGRES_PASSWORD: ${TASKU_DATABASE_PASSWORD:?set TASKU_DATABASE_PASSWORD}
+      POSTGRES_DB: tasku_production
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tasku -d tasku_production"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+  redis:
+    image: redis:7
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes: ["redisdata:/data"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  storage:
+  pgdata:
+  redisdata:

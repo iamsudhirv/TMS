@@ -1,0 +1,102 @@
+// Brand palette (indigo) – the single source of truth. Mirrored as CSS custom properties in application.scss.
+$brand-50: #eef2ff;
+$brand-100: #e0e7ff;
+$brand-200: #c7d2fe;
+$brand-300: #a5b4fc;
+$brand-400: #818cf8;
+$brand-500: #6366f1;
+$brand-600: #4f46e5;
+$brand-800: #3730a3;
+$brand-950: #1e1b4b;
+
+// Neutrals (indigo-tinted) and semantic colours used for statuses only.
+$app-bg: #ffffff;
+$border-soft: #e1e4f0;
+$text-body: #1e2235;
+$text-muted: #62688a;
+$danger: #b3382c;
+$warning: #b7791f;
+$info: #2b6a8a;
+
+// Bright indigo -> electric-blue gradients (brand surfaces, primary buttons, progress).
+$brand-gradient: linear-gradient(135deg, #4338ca 0%, #4f46e5 45%, #2f80ff 100%);
+$brand-gradient-soft: linear-gradient(135deg, #eef2ff 0%, #e0e7ff 60%, #dbeafe 100%);
+// Translucent sidebar: deep enough for AA contrast with white text, light enough to show the page glow behind it.
+$sidebar-gradient: linear-gradient(180deg, rgba(55, 48, 163, 0.92) 0%, rgba(79, 70, 229, 0.88) 48%, rgba(37, 99, 235, 0.86) 100%);
+
+// One corner radius for the whole app (cards, buttons, inputs, chips, menus). Circles (avatars, dots) stay round.
+$radius: 0.35rem;
+
+$sidebar-width: 248px;
+$sidebar-width-collapsed: 68px;
+$topbar-height: 56px;
+
+// Bootstrap overrides (plain values only, so they can load before Bootstrap's functions)
+$primary: $brand-600;
+$secondary: #62688a;
+$success: #2f9e6e;
+$info: $info;
+$warning: $warning;
+$danger: $danger;
+$light: $brand-50;
+$dark: $brand-950;
+$body-bg: $app-bg;
+$body-color: $text-body;
+$headings-color: $brand-950;
+$border-color: $border-soft;
+$link-color: $brand-600;
+$link-hover-color: $brand-800;
+// Interface fonts people can choose (keep keys in sync with app/models/ui_font.rb; a spec checks this).
+$font-fallback: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+$ui-fonts: ("instrument_sans": "Instrument Sans", "outfit": "Outfit", "plus_jakarta_sans": "Plus Jakarta Sans", "montserrat": "Montserrat", "rubik": "Rubik", "manrope": "Manrope", "inter": "Inter", "google_sans_flex": "Google Sans Flex");
+$font-family-sans-serif: "Outfit", $font-fallback; // keep in step with UiFont::DEFAULT
+$font-size-base: 0.875rem; // 14px at the default text size
+$border-radius: $radius;
+$border-radius-sm: $radius;
+$border-radius-lg: $radius;
+$border-radius-xl: $radius;
+$border-radius-xxl: $radius;
+$border-radius-pill: $radius;
+$card-border-radius: $radius;
+$card-inner-border-radius: $radius;
+$btn-border-radius: $radius;
+$input-border-radius: $radius;
+$dropdown-border-radius: $radius;
+$modal-content-border-radius: $radius;
+$toast-border-radius: $radius;
+$badge-border-radius: $radius;
+$alert-border-radius: $radius;
+$pagination-border-radius: $radius;
+$nav-tabs-border-radius: $radius;
+$input-border-color: #cbd0e4;
+$input-focus-border-color: $brand-500;
+$input-focus-box-shadow: 0 0 0 0.2rem rgba($brand-500, 0.2);
+$btn-focus-box-shadow: 0 0 0 0.2rem rgba($brand-500, 0.3);
+$btn-font-weight: 500;
+$input-padding-y: 0.55rem;
+$input-padding-x: 0.85rem;
+$input-font-size: 0.95rem;
+$btn-padding-y: 0.5rem;
+$btn-padding-x: 0.95rem;
+$card-border-color: $border-soft;
+$card-cap-bg: #fff;
+$table-border-color: $border-soft;
+$table-hover-bg: rgba($brand-50, 0.45);
+$dropdown-border-color: $border-soft;
+$dropdown-link-hover-bg: $brand-50;
+$dropdown-link-active-bg: $brand-100;
+$dropdown-link-active-color: $brand-950;
+$modal-content-border-color: $border-soft;
+$nav-tabs-link-active-border-color: $border-soft $border-soft #fff;
+$focus-ring-color: rgba($brand-500, 0.35);
+$enable-shadows: false;
+$enable-gradients: false;
+$form-check-input-checked-bg-color: $brand-600;
+$form-check-input-checked-border-color: $brand-600;
+$pagination-active-bg: $brand-600;
+$pagination-active-border-color: $brand-600;
+$breadcrumb-divider-color: $text-muted;
+
+// Links are never underlined anywhere in the app (colour and hover colour carry the affordance).
+$link-decoration: none;
+$link-hover-decoration: none;

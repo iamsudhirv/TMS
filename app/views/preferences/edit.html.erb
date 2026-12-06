@@ -1,0 +1,45 @@
+<% content_for :title, "Preferences" %>
+<% breadcrumbs ["Preferences"] %>
+<%= page_header "Preferences", subtitle: "Personal settings for your account" %>
+<div class="card card-narrow"><div class="card-body">
+  <%= form_with url: preferences_path, method: :patch, data: { turbo: false } do |f| %>
+    <%= render "shared/form_errors", record: @user %>
+    <div class="form-section">
+      <%= label_tag "user_time_zone", "Time zone", class: "form-label" %>
+      <%= select_tag "user[time_zone]", options_for_select([ [ "Use organization default (#{current_organization.time_zone})", "" ] ] + ActiveSupport::TimeZone.all.map { |z| [ z.to_s, z.name ] }, @user.time_zone), class: "form-select" %>
+    </div>
+    <div class="form-section">
+      <h2 class="h6">Appearance · Font family</h2>
+      <p class="text-muted small">Pick the font used across Tasku. It applies only to your account.</p>
+      <div class="font-options" role="radiogroup" aria-label="Font family">
+        <% UiFont.options.each do |font| %>
+          <label class="font-option" data-font="<%= font.key %>">
+            <%= radio_button_tag "preferences[font_family]", font.key, ui_font_key == font.key, class: "form-check-input" %>
+            <span class="font-name"><%= font.name %><% if UiFont::BUILT_IN.none? { |b| b.key == font.key } %> <span class="badge-soft">Custom</span><% end %></span>
+            <span class="font-sample">The quick brown fox jumps over the lazy dog · 0123456789</span>
+          </label>
+        <% end %>
+      </div>
+    </div>
+    <div class="form-section">
+      <h2 class="h6">Appearance · Text size &amp; weight</h2>
+      <div class="row g-3">
+        <div class="col-md-6"><%= label_tag "preferences_font_size", "Text size", class: "form-label" %>
+          <%= select_tag "preferences[font_size]", options_for_select([ [ "Organization default (#{UiFont::SIZES[UiFont.resolve_size(nil, current_organization)]})", "" ] ] + UiFont::SIZES.map { |k, v| [ v, k ] }, @user.preference("font_size")), id: "preferences_font_size", class: "form-select" %></div>
+        <div class="col-md-6"><%= label_tag "preferences_font_weight", "Text weight", class: "form-label" %>
+          <%= select_tag "preferences[font_weight]", options_for_select([ [ "Organization default (#{UiFont::WEIGHTS[UiFont.resolve_weight(nil, current_organization)]})", "" ] ] + UiFont::WEIGHTS.map { |k, v| [ v, k ] }, @user.preference("font_weight")), id: "preferences_font_weight", class: "form-select" %></div>
+      </div>
+    </div>
+    <div class="form-section">
+      <h2 class="h6">Email notifications</h2>
+      <% { "email_task_assigned" => "Task assigned to me", "email_comments" => "Comments and replies", "email_mentions" => "Mentions",
+           "email_deadlines" => "Deadlines and overdue reminders", "email_status_changes" => "Status changes" }.each do |key, label| %>
+        <div class="form-check form-switch mb-2">
+          <%= check_box_tag "preferences[#{key}]", "1", @user.preference(key, true), id: "pref_#{key}", class: "form-check-input", role: "switch" %>
+          <%= label_tag "pref_#{key}", label, class: "form-check-label" %>
+        </div>
+      <% end %>
+    </div>
+    <%= f.submit "Save preferences", class: "btn btn-primary" %>
+  <% end %>
+</div></div>

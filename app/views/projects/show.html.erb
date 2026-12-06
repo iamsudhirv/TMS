@@ -1,0 +1,73 @@
+<% content_for :title, @project.name %>
+<%= render "projects/header", project: @project, current: :overview %>
+<% r = @report %>
+
+<%# ---- last 7 days (Jira-style summary) ---- %>
+<div class="summary-grid">
+  <% [ [ "completed", @summary[:completed], "in the last 7 days", "check", "emerald", project_tasks_path(@project, state: "done") ],
+       [ "updated", @summary[:updated], "in the last 7 days", "pencil", "blue", project_tasks_path(@project, sort: "updated") ],
+       [ "created", @summary[:created], "in the last 7 days", "plus", "violet", project_tasks_path(@project) ],
+       [ "due soon", @summary[:due_soon], "in the next 7 days", "calendar-days", "amber", project_tasks_path(@project, state: "open", sort: "due") ] ].each do |label, value, sub, ic, tone, path| %>
+    <%= link_to path, class: "kpi-card tone-#{tone}-card summary-tile" do %>
+      <span class="kpi-icon nav-icon tone-<%= tone %>"><%= icon ic, size: 20 %></span>
+      <div class="kpi-body"><div class="kpi-value"><%= value %> <span class="summary-label"><%= label %></span></div><div class="kpi-sub"><%= sub %></div></div>
+    <% end %>
+  <% end %>
+</div>
+
+<div class="row g-3">
+  <div class="col-xl-8">
+    <div class="row g-3 mb-3">
+      <div class="col-md-6"><%= render "reports/chart", title: "Status overview", type: "doughnut", labels: r[:by_status].map { |x| x[:label] }, datasets: [ { label: "Tasks", data: r[:by_status].map { |x| x[:value] }, colorIndexes: status_color_indexes(r[:by_status]) } ] %></div>
+      <div class="col-md-6"><%= render "reports/chart", title: "Priority breakdown", type: "bar", labels: r[:by_priority].map { |x| x[:label] },
+        datasets: [ { label: "Tasks", data: r[:by_priority].map { |x| x[:value] }, colorIndexes: [ 5, 3, 1, 8 ] } ] %></div>
+    </div>
+    <div class="mb-3"><%= render "reports/chart", title: "Created vs resolved · last 8 weeks", type: "line", labels: r[:weekly].map { |x| x[:label] },
+      datasets: [ { label: "Created", data: r[:weekly].map { |x| x[:created] } }, { label: "Resolved", data: r[:weekly].map { |x| x[:completed] }, colorIndex: 2 } ] %></div>
+    <div class="row g-3 mb-3">
+      <div class="col-md-6"><%= render "reports/chart", title: "Team workload · open tasks", type: "bar", horizontal: true, labels: r[:by_assignee].map { |x| x[:label] }, datasets: [ { label: "Open tasks", data: r[:by_assignee].map { |x| x[:value] } } ] %></div>
+      <div class="col-md-6"><%= render "reports/chart", title: "Types of work", type: "pie", labels: r[:by_type].map { |x| x[:label] }, datasets: [ { label: "Tasks", data: r[:by_type].map { |x| x[:value] } } ] %></div>
+    </div>
+    <div class="row g-3">
+      <div class="col-md-6"><div class="card h-100"><div class="card-header d-flex justify-content-between"><span>Overdue</span><%= link_to "View all", project_tasks_path(@project, state: "overdue"), class: "small" %></div>
+        <% if @overdue.any? %><ul class="list-group list-group-flush"><% @overdue.each do |t| %>
+          <li class="list-group-item d-flex align-items-center gap-2"><span class="task-key"><%= t.key %></span><%= link_to t.title.truncate(34), task_path(t), class: "task-title-link flex-grow-1" %><span class="small text-danger fw-semibold text-nowrap"><%= days_overdue(t) %>d</span></li>
+        <% end %></ul><% else %><div class="card-body text-muted small">Nothing is overdue. 🎉</div><% end %></div></div>
+      <div class="col-md-6"><div class="card h-100"><div class="card-header d-flex justify-content-between"><span>Due in the next 7 days</span><%= link_to "Calendar", project_calendar_path(@project), class: "small" %></div>
+        <% if @due_soon.any? %><ul class="list-group list-group-flush"><% @due_soon.each do |t| %>
+          <li class="list-group-item d-flex align-items-center gap-2"><span class="task-key"><%= t.key %></span><%= link_to t.title.truncate(34), task_path(t), class: "task-title-link flex-grow-1" %><span class="small text-muted text-nowrap"><%= format_org_date t.due_date %></span></li>
+        <% end %></ul><% else %><div class="card-body text-muted small">Nothing due this week.</div><% end %></div></div>
+    </div>
+  </div>
+
+  <div class="col-xl-4">
+    <div class="card mb-3"><div class="card-header">About this project</div><div class="card-body">
+      <% if @project.logo.attached? %><%= image_tag image_source(@project.logo, 320), class: "mb-3 rounded", alt: "#{@project.name} image" %><% end %>
+      <p class="mb-3"><%= @project.description.presence || "No description yet." %></p>
+      <div class="mb-1 small text-muted">Delivery progress · <%= @task_counts[:done] %> of <%= @task_counts[:total] %> tasks done</div>
+      <%= progress_bar(@task_counts[:total].positive? ? (@task_counts[:done] * 100.0 / @task_counts[:total]).round : @project.completion_percentage) %>
+      <dl class="project-details mt-3">
+        <div><dt>Manager</dt><dd><span class="d-inline-flex align-items-center gap-2"><%= avatar @project.project_manager, size: "sm" %><%= @project.project_manager.full_name %></span></dd></div>
+        <div><dt>Start</dt><dd><%= format_org_date @project.start_date %></dd></div>
+        <div><dt>Due</dt><dd class="<%= 'text-danger' if @project.overdue? %>"><%= format_org_date @project.due_date %><% if @project.days_remaining %> <small>(<%= @project.overdue? ? "#{@project.days_remaining.abs}d overdue" : "#{@project.days_remaining}d left" %>)</small><% end %></dd></div>
+        <div><dt>Time logged</dt><dd><%= format("%dh %02dm", *@logged_minutes.divmod(60)) %><% if @project.estimated_hours %> <small>of <%= number_with_delimiter(@project.estimated_hours.to_f) %>h estimated</small><% end %></dd></div>
+        <div><dt>Budget</dt><dd><%= format_money(@project.budget) %></dd></div>
+        <div><dt>Category</dt><dd><%= @project.project_category&.name || "—" %></dd></div>
+        <div><dt>Department</dt><dd><%= @project.department.presence || "—" %></dd></div>
+        <div><dt>Visibility</dt><dd><%= @project.visibility == "private" ? "Members only" : "Whole organization" %></dd></div>
+        <div><dt>Tags</dt><dd><%= @project.project_tags.map { |t| "##{t.name}" }.join(" ").presence || "—" %></dd></div>
+      </dl>
+    </div></div>
+
+    <div class="card mb-3"><div class="card-header d-flex justify-content-between"><span>Team <span class="tab-count"><%= @memberships.size %></span></span><%= link_to "View all", project_members_path(@project), class: "small" %></div>
+      <ul class="list-group list-group-flush"><% @memberships.first(6).each do |m| %>
+        <li class="list-group-item d-flex align-items-center gap-2"><%= avatar m.user, size: "sm" %><span class="flex-grow-1"><%= m.user.full_name %></span><span class="badge-soft"><%= m.project_role.humanize %></span></li>
+      <% end %></ul>
+    </div>
+
+    <div class="card"><div class="card-header d-flex justify-content-between"><span>Recent activity</span><%= link_to "View all", activity_project_path(@project), class: "small" %></div>
+      <% if @recent_activity.any? %><ul class="list-group list-group-flush"><% @recent_activity.each do |log| %><li class="list-group-item"><%= render "activity_logs/entry", log: log %></li><% end %></ul>
+      <% else %><div class="card-body text-muted small">No activity yet.</div><% end %>
+    </div>
+  </div>
+</div>

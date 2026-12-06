@@ -1,0 +1,27 @@
+<% editable = local_assigns.fetch(:editable, false) %>
+<% selectable_ids = local_assigns[:selectable_ids] %>
+<div class="table-responsive"><table class="table table-hover data-table">
+  <thead><tr><% if selectable_ids&.any? %><th class="select-col"><input type="checkbox" class="form-check-input" aria-label="Select all tasks on this page" data-bulk-select-target="all" data-action="change->bulk-select#toggleAll"></th><% end %><th>Task</th><% if local_assigns[:show_project] %><th>Project</th><% end %><th>Status</th><th>Priority</th><th>Assignees</th><th class="text-end">Hours</th><th>Start</th><th>Due</th></tr></thead>
+  <tbody>
+    <% tasks.each do |t| %>
+      <tr class="<%= 'task-done' if t.done? %>">
+        <% if selectable_ids&.any? %><td class="select-col"><% if selectable_ids.include?(t.id) %><%= check_box_tag "task_ids[]", t.id, false, id: "select_task_#{t.id}", form: "bulk-assign-form", class: "form-check-input", "aria-label": "Select #{t.key}", data: { bulk_select_target: "row", action: "change->bulk-select#update" } %><% end %></td><% end %>
+        <td>
+          <span class="task-key"><%= t.key %></span> <%= task_type_icon t.task_type %>
+          <%= link_to t.title, task_path(t), class: "task-title-link" %>
+          <div class="small text-muted">
+            <% if t.parent %>↳ <%= t.parent.key %> · <% end %>
+            <%= t.labels.map { |l| label_chip(l) }.then { |c| safe_join(c, " ") } %>
+          </div>
+        </td>
+        <% if local_assigns[:show_project] %><td><%= link_to t.project.code, project_tasks_path(t.project), class: "link-plain" %></td><% end %>
+        <td><%= task_status_badge t.task_status %></td>
+        <td><% if editable && policy(t).update? %><%= render "tasks/editable_cell", task: t, field: "priority", label: "Priority" %><% else %><%= priority_badge t.priority %><% end %></td>
+        <td><div class="d-flex gap-1"><% t.assignees.each do |u| %><%= avatar u, size: "sm" %><% end %><% if t.assignees.empty? %><span class="text-muted small">Unassigned</span><% end %></div></td>
+        <td class="text-end"><% if editable && policy(t).update? %><%= render "tasks/editable_cell", task: t, field: "hours_required", label: "Hours" %><% else %><%= format_hours(t.hours_required) || "—" %><% end %></td>
+        <td><% if editable && policy(t).update? %><%= render "tasks/editable_cell", task: t, field: "start_date", label: "Start date" %><% else %><%= format_org_date t.start_date %><% end %></td>
+        <td class="<%= 'text-danger' if t.overdue? %>"><% if editable && policy(t).update? %><%= render "tasks/editable_cell", task: t, field: "due_date", label: "Due date" %><% else %><%= format_org_date t.due_date %><% end %></td>
+      </tr>
+    <% end %>
+  </tbody>
+</table></div>

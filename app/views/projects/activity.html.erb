@@ -1,0 +1,10 @@
+<% content_for :title, "#{@project.name} activity" %>
+<%= render "projects/header", project: @project, current: :activity %>
+<div class="card">
+  <% if @activity_logs.any? %>
+    <ul class="list-group list-group-flush"><% @activity_logs.each do |log| %><li class="list-group-item"><%= render "activity_logs/entry", log: log %></li><% end %></ul>
+    <%= pagination_bar @pagy %>
+  <% else %>
+    <%= render "shared/empty_state", icon: "file-text", title: "No activity yet" %>
+  <% end %>
+</div>

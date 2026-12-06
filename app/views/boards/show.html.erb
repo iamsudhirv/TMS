@@ -1,0 +1,107 @@
+<% content_for :title, "#{@project.name} board" %>
+<%= render "projects/header", project: @project, current: :board %>
+<div class="card mb-3">
+<%= form_with url: project_board_path(@project), method: :get, class: "table-toolbar border-bottom-0", data: { controller: "filters" } do %>
+  <%= search_field_tag :q, params[:q], placeholder: "Search cards", class: "form-control form-control-sm w-auto", data: { action: "input->filters#submit" } %>
+  <div class="board-members-filter"><%= select_tag "assignees[]", options_for_select([ [ "Me", "me" ], [ "Unassigned", "none" ] ] + @member_users.map { |u| [ u.full_name, u.id, { "data-initials" => u.initials, "data-meta" => u.designation.presence } ] }, Array(params[:assignees]) + Array(params[:assignee])), multiple: true, include_hidden: false, id: "assignees", class: "form-select form-select-sm",
+        data: { controller: "multiselect", action: "change->filters#submit", multiselect_placeholder_value: "All members", multiselect_empty_value: "No member matches" } %></div>
+  <%= select_tag :priority, options_for_select([ [ "Any priority", "" ] ] + Task::PRIORITIES.map { |s| [ s.humanize, s ] }, params[:priority]), class: "form-select form-select-sm w-auto", data: { action: "filters#submit" } %>
+  <%= select_tag :type, options_for_select([ [ "Any type", "" ] ] + task_type_options, params[:type]), class: "form-select form-select-sm w-auto", data: { action: "filters#submit" } %>
+  <% if @all_labels.any? %><%= select_tag :label, options_for_select([ [ "Any label", "" ] ] + @all_labels.map { |l| [ l.name, l.id ] }, params[:label]), class: "form-select form-select-sm w-auto", data: { action: "filters#submit" } %><% end %>
+  <% if @sprints.any? %><%= select_tag :sprint, options_for_select([ [ "Any sprint", "" ], [ "Backlog", "none" ] ] + @sprints.map { |s| [ s.name, s.id ] }, params[:sprint]), class: "form-select form-select-sm w-auto", data: { action: "filters#submit" } %><% end %>
+  <% if @epics.any? %><%= select_tag :epic, options_for_select([ [ "Any #{epic_label.downcase}", "" ], [ "No #{epic_label.downcase}", "none" ] ] + @epics.map { |e| [ e.name, e.id ] }, params[:epic]), class: "form-select form-select-sm w-auto", data: { action: "filters#submit" } %><% end %>
+  <%= select_tag :subtasks, options_for_select([ [ "Top-level tasks", "" ], [ "Include subtasks", "1" ] ], params[:subtasks]), class: "form-select form-select-sm w-auto", data: { action: "filters#submit" } %>
+  <%= hidden_field_tag :view, @view, id: nil %>
+  <% if @view == "list" %>
+    <div class="dropdown">
+      <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false"><%= icon "list-checks", size: 14 %>Columns (<%= @list_columns.size %>)</button>
+      <div class="dropdown-menu p-2 column-picker">
+        <%= hidden_field_tag "cols[]", "", id: nil %>
+        <% Boards::ListColumns::ALL.each_key do |key| %>
+          <label class="form-check d-flex align-items-center gap-2 px-2 py-1 mb-0">
+            <%= check_box_tag "cols[]", key, @list_columns.include?(key), id: "col-#{key}", class: "form-check-input m-0", data: { action: "filters#submit" } %>
+            <span><%= Boards::ListColumns.label(key, epic_label: epic_label) %></span>
+          </label>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+  <span class="toolbar-end">
+    <span class="btn-group btn-group-sm" role="group" aria-label="Board layout">
+      <%= link_to "Board", project_board_path(@project, request.query_parameters.except("view")), class: "btn btn-outline-primary #{'active' if @view == 'board'}", "aria-current": (@view == "board" ? "page" : nil) %>
+      <%= link_to "List", project_board_path(@project, request.query_parameters.merge("view" => "list")), class: "btn btn-outline-primary #{'active' if @view == 'list'}", "aria-current": (@view == "list" ? "page" : nil) %>
+    </span>
+    <% if request.query_parameters.any? %><%= link_to "Clear filters", project_board_path(@project), class: "btn btn-sm btn-link" %><% end %>
+    <% if policy(Task.new(project: @project)).create? %><%= link_to new_project_task_path(@project), class: "btn btn-sm btn-primary" do %><%= icon "plus", size: 14 %>New task<% end %><% end %>
+  </span>
+<% end %>
+</div>
+<% if @active_sprint && params[:sprint].blank? %><div class="small text-muted mb-2"><%= icon "calendar-days", size: 13 %> Active sprint: <%= link_to @active_sprint.name, sprint_path(@active_sprint) %> · <%= @active_sprint.days_left %> day<%= "s" if @active_sprint.days_left != 1 %> left · <%= link_to "Show only this sprint", project_board_path(@project, sprint: @active_sprint.id) %></div><% end %>
+<% if @truncated %><div class="alert alert-warning py-2">Showing the first <%= BoardsController::CARD_LIMIT %> cards. Use the filters to narrow the board.</div><% end %>
+
+<div data-controller="pr-modal qa-modal" data-qa-modal-open-url-value="<%= assign_task_qa_path(@assign_qa_task) if @assign_qa_task %>" data-qa-modal-open-key-value="<%= @assign_qa_task&.key %>" data-action="board:qa-needed->qa-modal#prompt">
+<% if @view == "list" %>
+  <%= render "boards/list", tasks: @list_tasks, columns: @list_columns, logged: @logged_minutes || {} %>
+<% else %>
+<div class="board" data-controller="board" data-board-error-message-value="That move isn't allowed.">
+  <% @statuses.each do |status| %>
+    <% cards = @columns.fetch(status.id, []) %>
+    <section class="board-column" aria-label="<%= status.name %>">
+      <header class="board-column-header"><%= task_status_badge status %><span class="text-muted small" data-board-target="count"><%= cards.size %></span></header>
+      <div class="board-cards" data-board-target="column" data-status-id="<%= status.id %>" data-ready-for-qa="<%= status.ready_for_qa? %>">
+        <% cards.each do |task| %>
+          <% movable = @policy.movable?(task, task.assignee_ids) %>
+          <%= render "boards/card", task: task, status: status, movable: movable, blocked: @blocked_ids.include?(task.id) %>
+        <% end %>
+      </div>
+    </section>
+  <% end %>
+</div>
+<% end %>
+<div class="modal fade" id="pr-modal" tabindex="-1" aria-labelledby="pr-modal-title" aria-hidden="true" data-pr-modal-target="dialog">
+  <div class="modal-dialog modal-dialog-centered">
+    <%= form_with url: "#", scope: :pull_request, method: :post, class: "modal-content", authenticity_token: false, data: { pr_modal_target: "form", turbo: false } do |f| %>
+      <%# The form posts to a different URL for every card, so a per-form token can't be rendered: the page-wide token is filled in when the popup opens. %>
+      <%= hidden_field_tag :authenticity_token, "", id: nil, data: { pr_modal_target: "token" } %>
+      <%= hidden_field_tag :return_to, "board" %>
+      <div class="modal-header border-0 pb-0">
+        <h2 class="h6 modal-title" id="pr-modal-title">Add pull request <span class="text-muted" data-pr-modal-target="key"></span></h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <%= f.label :url, "Pull request URL", class: "form-label" %>
+        <%= f.url_field :url, class: "form-control", placeholder: "https://github.com/org/repo/pull/123", required: true, maxlength: 2048, data: { pr_modal_target: "url" } %>
+        <%= f.label :title, "Label (optional)", class: "form-label mt-3" %>
+        <%= f.text_field :title, class: "form-control", maxlength: 200 %>
+      </div>
+      <div class="modal-footer border-0 pt-0">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <%= f.submit "Save", class: "btn btn-primary" %>
+      </div>
+    <% end %>
+  </div>
+</div>
+<div class="modal fade" id="qa-modal" tabindex="-1" aria-labelledby="qa-modal-title" aria-hidden="true" data-qa-modal-target="dialog">
+  <div class="modal-dialog modal-dialog-centered">
+    <%= form_with url: "#", method: :post, class: "modal-content", authenticity_token: false, data: { qa_modal_target: "form", turbo: false } do %>
+      <%= hidden_field_tag :authenticity_token, "", id: nil, data: { qa_modal_target: "token" } %>
+      <div class="modal-header border-0 pb-0">
+        <h2 class="h6 modal-title" id="qa-modal-title">Assign QA <span class="text-muted" data-qa-modal-target="key"></span></h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p class="text-muted small">This ticket is in Ready for QA but nobody is set to test it. Who should QA it?</p>
+        <%= label_tag :qa_assignee_id, "QA member", class: "form-label" %>
+        <%= select_tag :qa_assignee_id, options_for_select(@member_users.map { |u| [ u.full_name, u.id ] }), prompt: "Choose a member…", required: true, class: "form-select", data: { qa_modal_target: "member" } %>
+        <%= label_tag :qa_hours_required, "QA hours required (optional)", class: "form-label mt-3" %>
+        <%= number_field_tag :qa_hours_required, nil, min: 0, step: 0.25, class: "form-control" %>
+      </div>
+      <div class="modal-footer border-0 pt-0">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Later</button>
+        <%= submit_tag "Assign QA", class: "btn btn-primary" %>
+      </div>
+    <% end %>
+  </div>
+</div>
+</div>
+<div class="toast-container position-fixed bottom-0 end-0 p-3" data-board-target="toasts" aria-live="polite"></div>

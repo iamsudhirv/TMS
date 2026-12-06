@@ -1,0 +1,12 @@
+<%# locals: id, title. A popup that holds one of the task page's "add" forms; the block is the form. %>
+<div class="modal fade" id="<%= id %>" tabindex="-1" aria-labelledby="<%= id %>-title" aria-hidden="true" data-controller="modal-focus">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header border-0 pb-0">
+        <h2 class="h6 modal-title" id="<%= id %>-title"><%= title %></h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body modal-add"><%= yield %></div>
+    </div>
+  </div>
+</div>

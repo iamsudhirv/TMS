@@ -1,0 +1,4 @@
+<% content_for :title, "Edit sprint" %>
+<% breadcrumbs ["Projects", projects_path], [@project.name, project_path(@project)], ["Sprints", project_sprints_path(@project)], [@sprint.name, sprint_path(@sprint)], ["Edit"] %>
+<%= page_header "Edit sprint", subtitle: @sprint.name %>
+<%= render "form", sprint: @sprint, project: @project, url: sprint_path(@sprint) %>

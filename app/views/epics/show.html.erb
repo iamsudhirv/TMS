@@ -1,0 +1,86 @@
+<% content_for :title, @epic.name %>
+<% breadcrumbs ["Projects", projects_path], [@project.name, project_path(@project)], [epics_label, project_epics_path(@project)], [@epic.name] %>
+<%= page_header @epic.name, subtitle: "#{epic_label} in #{@project.name}" do %>
+  <span class="chip chip-<%= @epic.color %>"><%= @epic.status.humanize %></span>
+  <%= link_to edit_epic_path(@epic), class: "btn btn-outline-secondary" do %><%= icon "pencil", size: 15 %>Edit<% end if policy(@epic).update? %>
+  <%= button_to epic_path(@epic), method: :delete, class: "btn btn-outline-danger", form: { class: "d-inline m-0", data: { turbo_confirm: "Delete this #{epic_label.downcase}? Its tasks are kept, just no longer grouped." } } do %><%= icon "trash-2", size: 15 %>Delete<% end if policy(@epic).destroy? %>
+<% end %>
+
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card mb-3"><div class="card-body">
+      <%= progress_bar @progress[:percent] %>
+      <div class="epic-meta mt-2"><span><%= @progress[:done] %> of <%= pluralize(@progress[:total], "task") %> done</span></div>
+      <% if @epic.description.present? %><div class="mt-3 rich-text"><%= rich_text @epic.description %></div><% end %>
+    </div></div>
+
+    <% r = @report %>
+    <% if r[:total].positive? %>
+      <div class="row g-3 mb-3">
+        <div class="col-md-6"><%= render "reports/chart", title: "Status overview", type: "doughnut", labels: r[:by_status].map { |x| x[:label] }, datasets: [ { label: "Tasks", data: r[:by_status].map { |x| x[:value] }, colorIndexes: status_color_indexes(r[:by_status]) } ] %></div>
+        <div class="col-md-6"><%= render "reports/chart", title: "Priority breakdown", type: "bar", labels: r[:by_priority].map { |x| x[:label] }, datasets: [ { label: "Tasks", data: r[:by_priority].map { |x| x[:value] }, colorIndexes: [ 5, 3, 1, 8 ] } ] %></div>
+      </div>
+      <div class="mb-3"><%= render "reports/chart", title: "Created vs completed · last 8 weeks", type: "line", labels: r[:weekly].map { |x| x[:label] },
+        datasets: [ { label: "Created", data: r[:weekly].map { |x| x[:created] } }, { label: "Completed", data: r[:weekly].map { |x| x[:completed] }, colorIndex: 2 } ] %></div>
+      <div class="mb-3"><%= render "reports/chart", title: "Workload · open tasks by assignee", type: "bar", horizontal: true, labels: r[:by_assignee].map { |x| x[:label] }, datasets: [ { label: "Open tasks", data: r[:by_assignee].map { |x| x[:value] } } ] %></div>
+    <% end %>
+
+    <div class="card mb-3">
+      <div class="card-header d-flex justify-content-between align-items-center"><%= stories_label %>
+        <% if policy(Task.new(project: @project)).create? %><%= link_to "Add #{story_label.downcase}", new_project_task_path(@project, epic_id: @epic.id, type: "story"), class: "btn btn-sm btn-outline-primary" %><% end %></div>
+      <% if @stories.any? %>
+        <div class="table-responsive"><table class="table table-hover data-table">
+          <thead><tr><th>Key</th><th><%= story_label %></th><th>Status</th><th class="epic-progress-col">Progress</th><th>Tasks</th></tr></thead>
+          <tbody>
+            <% @stories.each do |story| %>
+              <tr>
+                <td class="text-nowrap"><%= link_to story.key, task_path(story) %></td>
+                <td><%= link_to story.title, task_path(story) %></td>
+                <td><span class="chip chip-<%= story.task_status.color %>"><%= story.task_status.name %></span></td>
+                <td><%= progress_bar @story_progress[story] %></td>
+                <td><%= story.subtasks.size %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table></div>
+      <% else %>
+        <%= render "shared/empty_state", icon: "bookmark", title: "No #{stories_label.downcase} yet", body: "A #{story_label.downcase} groups the tasks needed to deliver one piece of this #{epic_label.downcase}." %>
+      <% end %>
+    </div>
+
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">Tasks without a <%= story_label.downcase %>
+        <% if policy(Task.new(project: @project)).create? %><%= link_to "Add task", new_project_task_path(@project, epic_id: @epic.id), class: "btn btn-sm btn-outline-primary" %><% end %></div>
+      <% if @tasks.any? %>
+        <div class="table-responsive"><table class="table table-hover data-table">
+          <thead><tr><th>Key</th><th>Title</th><th>Status</th><th>Assignees</th><th>Due</th></tr></thead>
+          <tbody>
+            <% @tasks.each do |task| %>
+              <tr>
+                <td class="text-nowrap"><%= link_to task.key, task_path(task) %></td>
+                <td><%= link_to task.title, task_path(task) %></td>
+                <td><span class="chip chip-<%= task.task_status.color %>"><%= task.task_status.name %></span></td>
+                <td><div class="avatar-stack"><% task.assignees.first(3).each do |u| %><%= avatar u, size: "sm" %><% end %></div></td>
+                <td class="<%= 'text-danger' if task.overdue? %>"><%= task.due_date ? format_org_date(task.due_date) : "—" %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table></div>
+        <%= pagination_bar @pagy %>
+      <% else %>
+        <%= render "shared/empty_state", icon: "list-checks", title: "No tasks directly in this #{epic_label.downcase}", body: "Add tasks under a #{story_label.downcase}, or directly here." %>
+      <% end %>
+    </div>
+  </div>
+
+  <aside class="col-lg-4">
+    <div class="card"><div class="card-header">Details</div><div class="card-body">
+      <dl class="project-details mb-0">
+        <div><dt>Start</dt><dd><%= @epic.start_date ? format_org_date(@epic.start_date) : "—" %></dd></div>
+        <div><dt>Due</dt><dd class="<%= 'text-danger' if @epic.open? && @epic.due_date && @epic.due_date < Date.current %>"><%= @epic.due_date ? format_org_date(@epic.due_date) : "—" %></dd></div>
+        <div><dt>Created by</dt><dd><%= @epic.created_by.full_name %></dd></div>
+        <% @by_status.each do |name, count| %><div><dt><%= name %></dt><dd><%= count %></dd></div><% end %>
+      </dl>
+    </div></div>
+  </aside>
+</div>

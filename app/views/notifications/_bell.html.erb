@@ -1,0 +1,22 @@
+<% unread = Notification.where(recipient_id: user.id).unread.count %>
+<div id="notification_bell" class="dropdown">
+  <button class="btn btn-icon btn-light-brand position-relative" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Notifications (<%= unread %> unread)">
+    <%= icon "bell" %>
+    <% if unread.positive? %><span class="notification-count"><%= unread > 99 ? "99+" : unread %></span><% end %>
+  </button>
+  <div class="dropdown-menu dropdown-menu-end notification-menu p-0">
+    <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom">
+      <strong>Notifications</strong><%= link_to "View all", notifications_path, class: "small" %>
+    </div>
+    <% recent = Notification.where(recipient_id: user.id).recent.limit(6) %>
+    <% if recent.any? %>
+      <% recent.each do |n| %>
+        <%= button_to notification_path(n), method: :patch, class: "dropdown-item notification-item #{'unread' if n.unread?}", form: { class: "m-0" } do %>
+          <%= icon notification_icon(n.kind), size: 16 %><span><%= notification_sentence(n) %><small class="d-block text-muted"><%= time_ago_in_words(n.created_at) %> ago</small></span>
+        <% end %>
+      <% end %>
+    <% else %>
+      <div class="px-3 py-4 text-center text-muted small">You're all caught up.</div>
+    <% end %>
+  </div>
+</div>

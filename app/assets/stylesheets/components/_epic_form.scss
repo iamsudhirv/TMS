@@ -1,0 +1,15 @@
+// New / edit epic: numbered steps on the left, live preview and guide on the right.
+.epic-form {
+  .form-step { background: #fff; border: 1px solid var(--border-soft); border-radius: var(--radius); padding: 1.25rem 1.4rem 1.4rem; margin-bottom: 1rem; box-shadow: 0 1px 2px rgba(15, 12, 80, .04);
+    > header { display: flex; gap: .9rem; align-items: flex-start; margin-bottom: 1rem; h2 { font-size: 1.05rem; font-weight: 700; margin: 0; color: var(--brand-950); } p { margin: .15rem 0 0; color: var(--text-muted); font-size: .88rem; } } }
+  .form-step-num { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: .9rem; color: #fff; background: var(--brand-gradient); }
+  .swatches-lg .swatch { width: 38px; height: 38px; }
+  .form-actions { display: flex; align-items: center; gap: .75rem; padding-top: .25rem; }
+  .epic-side { position: sticky; top: 1rem; display: grid; gap: 1rem; }
+  .epic-preview { .card-header svg, .epic-guide .card-header svg { margin-right: .4rem; color: var(--brand-500); }
+    .epic-preview-title { font-size: 1.25rem; font-weight: 700; margin: .7rem 0 .25rem; color: var(--brand-950); overflow-wrap: anywhere; }
+    .epic-preview-summary { color: var(--text-muted); font-size: .9rem; margin-bottom: .9rem; overflow-wrap: anywhere; }
+    .epic-preview-meta { display: flex; flex-wrap: wrap; gap: .5rem 1.1rem; margin-top: .8rem; font-size: .82rem; color: var(--text-muted); span { display: inline-flex; align-items: center; gap: .35rem; } } }
+  .epic-guide { .card-header svg { margin-right: .4rem; color: var(--brand-500); } h2 { margin: 1rem 0 .4rem; &:first-child { margin-top: 0; } } ol { padding-left: 1.25rem; margin-bottom: .75rem; li { margin-bottom: .3rem; } } p { margin-bottom: .75rem; }
+    .benefit-list { margin: 0 0 .75rem; li { display: flex; gap: .65rem; align-items: flex-start; margin-bottom: .6rem; font-size: .9rem; svg { flex: none; margin-top: .1rem; color: var(--brand-500); } strong { display: block; color: var(--brand-950); } } } }
+}

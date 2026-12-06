@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en" data-font="<%= UiFont::DEFAULT %>">
+  <head>
+    <title><%= [content_for(:title), "Tasku"].compact_blank.join(" · ") %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <link rel="icon" href="/favicon.ico" sizes="48x48">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <meta name="theme-color" content="#4f46e5">
+    <%= render "layouts/fonts", font: UiFont::DEFAULT %>
+    <%= stylesheet_link_tag "application", "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags %>
+  </head>
+  <body>
+    <div class="auth-page">
+      <aside class="auth-aside">
+        <div class="sidebar-brand"><span class="brand-mark"><%= render "shared/logo", size: 42, uid: "auth" %></span>Tasku</div>
+        <div>
+          <h2>Plan, track and ship work together.</h2>
+          <ul class="list-unstyled mt-4">
+            <li><%= icon "check" %>Projects, tasks and Kanban boards in one place</li>
+            <li><%= icon "check" %>Role-based access with isolated organizations</li>
+            <li><%= icon "check" %>Time tracking, reports and a complete audit trail</li>
+          </ul>
+        </div>
+        <small>&copy; <%= Date.current.year %> Tasku</small>
+      </aside>
+      <main class="auth-main">
+        <div class="auth-card">
+          <%= yield %>
+        </div>
+      </main>
+    </div>
+    <%= render "shared/flash" %>
+  </body>
+</html>

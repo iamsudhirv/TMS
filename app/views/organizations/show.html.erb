@@ -1,0 +1,147 @@
+<% content_for :title, "Organization" %>
+<% breadcrumbs ["Organization"] %>
+<% o = @organization %>
+<% v = @overview %>
+<% website_url = safe_external_url(o.website) %>
+
+<%# ---- hero ---- %>
+<section class="org-hero">
+  <div class="org-hero-main">
+    <% if o.logo.attached? %>
+      <%= image_tag image_source(o.logo, 160), class: "org-logo", alt: "#{o.name} logo" %>
+    <% else %>
+      <span class="org-logo org-logo-initial"><%= o.name[0].upcase %></span>
+    <% end %>
+    <div class="min-w-0">
+      <% if Upload.pending.for_target(o).where(attachment_name: "logo").exists? %>
+        <div class="small text-muted mb-1" data-controller="upload-poll" data-upload-poll-active-value="true"><%= icon "rotate-ccw", size: 14 %> New logo is being processed…</div>
+      <% end %>
+      <div class="d-flex align-items-center gap-2 flex-wrap"><h1 class="org-title"><%= o.name %></h1><%= status_badge(o.status) %></div>
+      <div class="org-meta">
+        <% if o.industry.present? %><span><%= icon "briefcase", size: 14 %><%= o.industry %></span><% end %>
+        <span><%= icon "calendar-days", size: 14 %>On Tasku since <%= o.created_at.strftime("%b %Y") %></span>
+        <span class="org-slug" title="Organization handle"><%= icon "link-2", size: 14 %><%= o.slug %></span>
+      </div>
+    </div>
+  </div>
+  <div class="org-hero-actions">
+    <% if policy(Invitation).create? %><%= link_to new_invitation_path, class: "btn btn-light" do %><%= icon "user-plus", size: 15 %>Invite people<% end %><% end %>
+    <% if policy(o).settings? %><%= link_to edit_organizations_settings_path, class: "btn btn-light" do %><%= icon "settings", size: 15 %>Settings<% end %><% end %>
+    <% if policy(o).update? %><%= link_to edit_organization_path, class: "btn btn-warning-solid" do %><%= icon "pencil", size: 15 %>Edit profile<% end %><% end %>
+  </div>
+</section>
+
+<%# ---- headline numbers ---- %>
+<div class="kpi-grid org-kpis">
+  <% [ [ "Members", number_with_delimiter(v[:members][:active]), "#{v[:members][:pending]} pending invitation#{'s' unless v[:members][:pending] == 1}#{" · #{v[:members][:inactive]} inactive" if v[:members][:inactive].positive?}", "users", "indigo", (members_path if policy(Membership).index?) ],
+       [ "Projects", number_with_delimiter(v[:projects][:total]), "#{v[:projects][:open]} open", "folder-kanban", "blue", projects_path ],
+       [ "Open tasks", number_with_delimiter(v[:tasks][:open]), "#{v[:tasks][:overdue]} overdue · #{v[:tasks][:done]} done", "list-checks", "emerald", my_tasks_path ],
+       [ "Done · 30 days", number_with_delimiter(v[:tasks][:done_30d]), "tasks completed", "check", "amber", nil ],
+       [ "Hours · 30 days", v[:hours_30d], "time logged", "timer", "violet", (timesheet_path if policy(TimeEntry).index?) ],
+       (v[:usage] ? [ "Storage", number_to_human_size(v[:usage][:bytes]), "#{pluralize(v[:usage][:files], 'file')} on tasks", "paperclip", "rose", nil ] : nil) ].compact.each do |label, value, sub, ic, tone, path| %>
+    <% tag_name = path ? :a : :div %>
+    <%= content_tag tag_name, (path ? { href: path } : {}).merge(class: "kpi-card tone-#{tone}-card summary-tile") do %>
+      <span class="kpi-icon nav-icon tone-<%= tone %>"><%= icon ic, size: 20 %></span>
+      <div class="kpi-body"><div class="kpi-label"><%= label %></div><div class="kpi-value"><%= value %></div><div class="kpi-sub"><%= sub %></div></div>
+    <% end %>
+  <% end %>
+</div>
+
+<div class="row g-3">
+  <div class="col-xl-8">
+    <div class="row g-3 mb-3">
+      <div class="col-md-7"><div class="card card-flat h-100"><div class="card-header">About</div><div class="card-body">
+        <p class="mb-3"><%= o.description.presence || "No description yet. Tell your team what this organization does." %></p>
+        <dl class="org-details">
+          <div><dt><%= icon "mail", size: 15 %>Email</dt><dd><%= o.contact_email.present? ? mail_to(o.contact_email) : "—" %></dd></div>
+          <div><dt><%= icon "inbox", size: 15 %>Phone</dt><dd><%= o.contact_phone.present? ? link_to(o.contact_phone, "tel:#{o.contact_phone.gsub(/[^\d+]/, '')}") : "—" %></dd></div>
+          <div><dt><%= icon "link-2", size: 15 %>Website</dt><dd><%= website_url ? link_to(website_url.sub(%r{\Ahttps?://}, ""), website_url, target: "_blank", rel: "noopener noreferrer nofollow") : (o.website.presence || "—") %></dd></div>
+          <div><dt><%= icon "building-2", size: 15 %>Address</dt><dd><%= o.address.presence || "—" %></dd></div>
+        </dl>
+      </div></div></div>
+      <div class="col-md-5"><div class="card card-flat h-100"><div class="card-header d-flex justify-content-between align-items-center"><span>Working schedule</span>
+        <span class="badge-soft badge-soft-<%= v[:schedule][:open_now] ? 'success' : 'muted' %>"><%= v[:schedule][:open_now] ? "Open now" : "Closed now" %></span></div><div class="card-body">
+        <div class="weekday-pills" aria-label="Working days">
+          <% Organization::WEEKDAYS.each_with_index do |day, index| %><span class="weekday <%= 'on' if o.working_days.include?(index) %>" title="<%= day %>"><%= day.first(2) %></span><% end %>
+        </div>
+        <dl class="org-details mt-3">
+          <div><dt><%= icon "clock", size: 15 %>Hours</dt><dd><%= o.working_hours_start.strftime("%H:%M") %> – <%= o.working_hours_end.strftime("%H:%M") %></dd></div>
+          <div><dt><%= icon "calendar-days", size: 15 %>Time zone</dt><dd><%= o.time_zone %></dd></div>
+          <div><dt><%= icon "timer", size: 15 %>Local time</dt><dd><%= format_org_time(v[:schedule][:local_time]) %> · <%= v[:schedule][:local_time].strftime("%a %d %b") %></dd></div>
+          <div><dt><%= icon "file-text", size: 15 %>Date format</dt><dd><%= Organization::DATE_FORMATS[o.date_format] %></dd></div>
+        </dl>
+      </div></div></div>
+    </div>
+
+    <div class="card card-flat mb-3"><div class="card-header d-flex justify-content-between align-items-center"><span>Company details</span>
+      <%= link_to "Edit", edit_organizations_settings_path, class: "small" if policy(o).settings? %></div><div class="card-body">
+      <% facts = [ [ "Legal name", o.legal_name, "building-2" ], [ "Tax ID", o.tax_id, "file-text" ], [ "Registration no.", o.registration_number, "file-text" ], [ "Company size", (o.company_size.present? ? "#{o.company_size} people" : nil), "users" ],
+                   [ "Founded", o.founded_year, "calendar-days" ], [ "Financial year starts", o.fiscal_year_start_name, "calendar" ], [ "Support email", o.support_email, "mail" ],
+                   [ "Currency", "#{o.currency_code} (#{o.currency_symbol.strip})", "bar-chart-3" ], [ "Week starts on", o.week_start_name, "clock" ] ] %>
+      <dl class="org-details org-details-grid">
+        <% facts.each do |label, value, ic| %><div><dt><%= icon ic, size: 15 %><%= label %></dt><dd><%= value.present? ? (label == "Support email" ? mail_to(value) : value) : "—" %></dd></div><% end %>
+      </dl>
+    </div></div>
+
+    <div class="row g-3 mb-3">
+      <div class="col-md-6"><%= render "reports/chart", title: "Members by role", type: "bar", horizontal: true, labels: v[:roles].map { |x| x[:label] }, datasets: [ { label: "Members", data: v[:roles].map { |x| x[:value] } } ] %></div>
+      <div class="col-md-6"><%= render "reports/chart", title: "Projects by status", type: "doughnut", labels: v[:projects][:by_status].map { |x| x[:label] },
+        datasets: [ { label: "Projects", data: v[:projects][:by_status].map { |x| x[:value] }, colorIndexes: v[:projects][:by_status].map { |x| { "planning" => 9, "active" => 2, "on_hold" => 3, "completed" => 0, "cancelled" => 8, "archived" => 8 }.fetch(x[:key], 8) } } ] %></div>
+    </div>
+
+    <% if @recent_activity %>
+      <div class="card card-flat"><div class="card-header d-flex justify-content-between align-items-center"><span>Recent activity</span><%= link_to "Audit log", activity_logs_path, class: "small" %></div>
+        <% if @recent_activity.any? %><ul class="list-group list-group-flush"><% @recent_activity.each do |log| %><li class="list-group-item"><%= render "activity_logs/entry", log: log %></li><% end %></ul>
+        <% else %><div class="card-body text-muted small">Nothing has happened yet.</div><% end %>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="col-xl-4">
+    <% if v[:profile][:percent] < 100 && policy(o).update? %>
+      <div class="card card-flat mb-3 profile-nudge"><div class="card-header">Complete your profile</div><div class="card-body">
+        <div class="d-flex justify-content-between small mb-1"><span><%= v[:profile][:percent] %>% complete</span><span class="text-muted"><%= v[:profile][:missing].size %> to go</span></div>
+        <%= progress_bar v[:profile][:percent] %>
+        <ul class="missing-list"><% v[:profile][:missing].each do |item| %><li><%= icon "plus", size: 13 %><%= item %></li><% end %></ul>
+        <%= link_to "Add the missing info", edit_organization_path, class: "btn btn-primary btn-sm" %>
+      </div></div>
+    <% end %>
+
+    <div class="card card-flat mb-3"><div class="card-header d-flex justify-content-between align-items-center"><span>Administrators <span class="tab-count"><%= v[:admins].size %></span></span><%= link_to "Roles", roles_path, class: "small" if policy(Role).index? %></div>
+      <ul class="list-group list-group-flush"><% v[:admins].each do |m| %>
+        <li class="list-group-item d-flex align-items-center gap-2"><%= avatar m.user, size: "sm" %><div class="min-w-0"><div class="fw-medium text-truncate"><%= m.user.full_name %></div><div class="small text-muted text-truncate"><%= m.user.email %></div></div></li>
+      <% end %></ul>
+    </div>
+
+    <div class="card card-flat mb-3"><div class="card-header d-flex justify-content-between align-items-center"><span>Newest members</span><%= link_to "All members", members_path, class: "small" if policy(Membership).index? %></div>
+      <ul class="list-group list-group-flush"><% v[:newest].each do |m| %>
+        <li class="list-group-item d-flex align-items-center gap-2"><%= avatar m.user, size: "sm" %><span class="flex-grow-1 text-truncate"><%= m.user.full_name %></span><span class="badge-soft"><%= m.role.name %></span></li>
+      <% end %></ul>
+    </div>
+
+    <div class="card card-flat mb-3"><div class="card-header">Quick links</div>
+      <div class="list-group list-group-flush quick-links">
+        <% links = [ [ "Invite people", new_invitation_path, "user-plus", policy(Invitation).create? ], [ "Roles & permissions", roles_path, "shield-check", policy(Role).index? ],
+                     [ "Task settings", task_options_path, "tag", policy(:task_option).manage? ], [ "Fonts · default #{@default_font.name}#{" · #{@custom_fonts_count} custom" if @custom_fonts_count.positive?}", custom_fonts_path, "type", policy(:font).index? ],
+                     [ "Exports", exports_path, "download", policy(Export).index? ], [ "Audit log", activity_logs_path, "file-text", policy(ActivityLog).index? ],
+                     [ "Organization settings", edit_organizations_settings_path, "settings", policy(o).settings? ] ].select(&:last) %>
+        <% links.each do |label, path, ic, _| %><%= link_to path, class: "list-group-item list-group-item-action d-flex align-items-center gap-2" do %><%= icon ic, size: 16 %><%= label %><% end %><% end %>
+      </div>
+    </div>
+
+    <% if policy(o).suspend? || policy(o).destroy? %>
+      <div class="card border-danger-subtle"><div class="card-header text-danger">Danger zone</div><div class="card-body d-grid gap-2">
+        <% if policy(o).suspend? %>
+          <% if o.suspended? %>
+            <%= button_to "Reactivate organization", reactivate_organization_path, method: :patch, class: "btn btn-outline-primary w-100" %>
+          <% else %>
+            <%= button_to "Suspend organization", suspend_organization_path, method: :patch, class: "btn btn-outline-danger w-100", form: { data: { turbo_confirm: "Suspend this organization? Members will lose access until it is reactivated." } } %>
+          <% end %>
+        <% end %>
+        <% if policy(o).destroy? %>
+          <%= button_to "Delete organization", organization_path, method: :delete, class: "btn btn-danger w-100", form: { data: { turbo_confirm: "Delete #{o.name}? All members lose access. This can only be undone by a platform admin." } } %>
+        <% end %>
+      </div></div>
+    <% end %>
+  </div>
+</div>

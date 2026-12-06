@@ -1,0 +1,43 @@
+<% content_for :title, "Create your organization" %>
+<h1>Create your organization</h1>
+<p class="text-muted mb-4">Set up a workspace for your team. You'll be its administrator.</p>
+<%= form_with url: registrations_path, method: :post do |form| %>
+  <%= render "shared/form_errors", record: @organization %>
+  <%= render "shared/form_errors", record: @user %>
+
+  <%= fields :organization, model: @organization do |o| %>
+    <div class="mb-3">
+      <%= o.label :name, "Organization name", class: "form-label" %>
+      <%= o.text_field :name, class: "form-control", required: true, autofocus: true %>
+    </div>
+    <div class="row g-2 mb-3">
+      <div class="col-md-6">
+        <%= o.label :industry, class: "form-label" %>
+        <%= o.text_field :industry, class: "form-control", placeholder: "e.g. Software" %>
+      </div>
+      <div class="col-md-6">
+        <%= o.label :time_zone, class: "form-label" %>
+        <%= o.select :time_zone, ActiveSupport::TimeZone.all.map { |z| [ z.to_s, z.name ] }, {}, class: "form-select" %>
+      </div>
+    </div>
+  <% end %>
+
+  <hr class="my-4">
+  <h2 class="h6 mb-3">Your account</h2>
+  <%= fields :user, model: @user do |u| %>
+    <div class="row g-2 mb-3">
+      <div class="col-md-6"><%= u.label :first_name, class: "form-label" %><%= u.text_field :first_name, class: "form-control", required: true %></div>
+      <div class="col-md-6"><%= u.label :last_name, class: "form-label" %><%= u.text_field :last_name, class: "form-control", required: true %></div>
+    </div>
+    <div class="row g-2 mb-3">
+      <div class="col-md-6"><%= u.label :username, class: "form-label" %><%= u.text_field :username, class: "form-control", required: true, autocomplete: "username" %></div>
+      <div class="col-md-6"><%= u.label :email, class: "form-label" %><%= u.email_field :email, class: "form-control", required: true, autocomplete: "email" %></div>
+    </div>
+    <div class="row g-2 mb-4">
+      <div class="col-md-6"><%= u.label :password, class: "form-label" %><%= u.password_field :password, class: "form-control", required: true, minlength: 10, autocomplete: "new-password" %><div class="form-text">At least 10 characters.</div></div>
+      <div class="col-md-6"><%= u.label :password_confirmation, "Confirm password", class: "form-label" %><%= u.password_field :password_confirmation, class: "form-control", required: true, autocomplete: "new-password" %></div>
+    </div>
+  <% end %>
+  <%= form.submit "Create organization", class: "btn btn-primary w-100" %>
+<% end %>
+<p class="text-center mt-4 mb-0 text-muted">Already have an account? <%= link_to "Sign in", new_user_session_path %></p>

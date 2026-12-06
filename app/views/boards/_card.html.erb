@@ -1,0 +1,59 @@
+<article class="board-card <%= 'movable' if movable %> <%= 'task-done' if status.done? %>" data-task-id="<%= task.id %>" data-move-url="<%= move_task_path(task) %>" data-movable="<%= movable %>">
+  <div class="d-flex justify-content-between align-items-start gap-2">
+    <span class="task-key"><%= task_type_icon task.task_type %> <%= task.key %></span>
+    <%= priority_badge task.priority %>
+  </div>
+  <%= link_to task.title, task_path(task), class: "task-title-link d-block my-1", draggable: "false" %>
+  <% if task.epic %><%= link_to task.epic.name, epic_path(task.epic), class: "chip chip-#{task.epic.color} card-epic text-decoration-none", title: "#{epic_label}: #{task.epic.name}", draggable: "false" %><% end %>
+  <% prs = task.pull_requests.sort_by { |pr| [ pr.created_at, pr.id ] } %>
+  <% if prs.any? %>
+    <div class="card-prs">
+      <% prs.first(2).each do |pr| %>
+        <% href = safe_external_url(pr.url) %>
+        <% if href %><%= link_to href, target: "_blank", rel: "noopener noreferrer", class: "pr-link", title: pr.url, draggable: "false" do %><%= icon "git-branch", size: 12 %><span><%= pr.label.truncate(26) %></span><% end %><% end %>
+      <% end %>
+      <% if prs.size > 2 %><%= link_to "+#{prs.size - 2} more", task_path(task, anchor: "pull-requests"), class: "pr-more", draggable: "false" %><% end %>
+    </div>
+  <% elsif status.pull_request_stage? && policy(task).manage_pull_requests? %>
+    <button type="button" class="pr-add" title="Add PR link" aria-label="Add PR link for <%= task.key %>" data-action="pr-modal#open" data-pr-modal-url-param="<%= task_pull_requests_path(task) %>" data-pr-modal-key-param="<%= task.key %>"><%= icon "plus", size: 14 %></button>
+  <% end %>
+  <% if task.labels.any? %><div class="card-labels"><%= safe_join(task.labels.map { |l| label_chip(l) }, " ") %></div><% end %>
+
+  <div class="card-meta">
+    <span class="meta-pill meta-hours <%= 'unset' if task.hours_required.nil? %>" title="Hours required to do this task"><%= icon "clock", size: 12 %><%= task.hours_required ? format_hours(task.hours_required) : "— h" %></span>
+    <% if task.start_date || task.due_date %>
+      <span class="meta-pill meta-dates <%= 'overdue' if task.overdue? %>" title="Start date → end date">
+        <%= icon "calendar-days", size: 12 %><%= task.start_date ? short_date(task.start_date) : "?" %> → <%= task.due_date ? short_date(task.due_date) : "?" %>
+      </span>
+    <% end %>
+  </div>
+
+  <% if status.ready_for_qa? && task.qa_assignee_id.nil? %>
+    <div class="small mb-1 qa-missing">
+      <% if policy(task).assign_qa? %><button type="button" class="chip chip-rose border-0" data-action="qa-modal#open" data-qa-modal-url-param="<%= assign_task_qa_path(task) %>" data-qa-modal-key-param="<%= task.key %>" title="Nobody is set to test this ticket">No QA assigned · Assign QA</button>
+      <% else %><span class="chip chip-rose" title="Nobody is set to test this ticket">No QA assigned</span><% end %>
+    </div>
+  <% end %>
+  <% if task.awaiting_verification? %><div class="small mb-1"><span class="chip chip-violet" title="Waiting for <%= task.reporter.full_name %> to verify">Verify · <%= task.reporter.first_name %></span></div><% end %>
+  <% if task.qa_assignee_id && task.qa_result != "approved" %><div class="small mb-1"><span class="chip chip-amber" title="With QA: <%= task.qa_assignee&.full_name %>">QA · <%= task.qa_assignee&.first_name %></span></div><% end %>
+  <% if task.subtasks.any? %><div class="small text-muted mb-1"><%= icon "list-checks", size: 12 %> <%= task.subtasks.count(&:done?) %>/<%= task.subtasks.size %> subtasks</div><% end %>
+
+  <div class="card-people">
+    <div class="person" title="Assignee<%= 's' if task.assignees.size > 1 %>">
+      <% if task.assignees.any? %>
+        <span class="avatar-stack"><% task.assignees.each { |u| concat avatar(u, size: "sm") } %></span>
+        <span class="person-name"><%= task.assignees.first.first_name %><%= " +#{task.assignees.size - 1}" if task.assignees.size > 1 %></span>
+      <% else %><span class="text-muted small">Unassigned</span><% end %>
+    </div>
+    <div class="person reporter" title="Reporter: <%= task.reporter.full_name %>"><span class="person-role">by</span><%= avatar task.reporter, size: "sm" %></div>
+    <div class="small d-flex gap-2 align-items-center">
+      <% if task.pull_requests.any? %><span title="<%= pluralize(task.pull_requests.size, 'pull request') %>"><%= icon "git-branch", size: 13 %> <%= task.pull_requests.size %></span><% end %>
+      <% if blocked %><span class="text-danger" title="Blocked by unfinished tasks"><%= icon "lock", size: 13 %></span><% end %>
+    </div>
+  </div>
+  <% if movable %>
+    <%= form_with url: move_task_path(task), method: :patch, class: "mt-2 board-move-form", data: { controller: "filters", turbo: false } do |f| %>
+      <%= select_tag :status_id, options_for_select(@statuses.map { |s| [ s.name, s.id ] }, status.id), class: "form-select form-select-sm", "aria-label": "Move #{task.key} to", data: { action: "filters#submit" } %>
+    <% end %>
+  <% end %>
+</article>

@@ -1,0 +1,14 @@
+<% content_for :title, "Change role" %>
+<% breadcrumbs ["Members", members_path], [@membership.user.full_name] %>
+<%= page_header "Change role", subtitle: @membership.user.full_name %>
+<div class="card card-narrow-sm"><div class="card-body">
+  <%= form_with model: @membership, url: member_path(@membership), method: :patch do |f| %>
+    <%= render "shared/form_errors", record: @membership %>
+    <div class="mb-3">
+      <%= f.label :role_id, "Role", class: "form-label" %>
+      <%= f.collection_select :role_id, @roles, :id, :name, {}, class: "form-select" %>
+    </div>
+    <%= f.submit "Save role", class: "btn btn-primary" %>
+    <%= link_to "Cancel", members_path, class: "btn btn-link" %>
+  <% end %>
+</div></div>

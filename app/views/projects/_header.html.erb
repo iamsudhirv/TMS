@@ -1,0 +1,6 @@
+<% breadcrumbs ["Projects", projects_path], [project.name] %>
+<%= page_header "#{project.name}", subtitle: "#{project.code} · Managed by #{project.project_manager.full_name}" do %>
+  <%= project_status_badge project.status %> <%= priority_badge project.priority %>
+  <% if project.visibility == "private" %><span class="badge-soft"><%= icon "lock", size: 12 %> Private</span><% end %>
+<% end %>
+<%= render "projects/tabs", project: project, current: current %>

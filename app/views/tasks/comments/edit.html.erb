@@ -1,0 +1,10 @@
+<%= turbo_frame_tag "#{dom_id(@comment)}_edit" do %>
+  <%= form_with model: @comment, url: comment_path(@comment), class: "mt-2" do |f| %>
+    <%= render layout: "shared/markdown_editor", locals: { form: f, attribute: :body, rows: 5, required: true, label: "Edit comment" } do %>
+      <div class="composer-bar justify-content-end gap-2">
+        <%= link_to "Cancel", task_path(@task), class: "btn btn-sm btn-link" %>
+        <%= f.submit "Save", class: "btn btn-sm btn-primary" %>
+      </div>
+    <% end %>
+  <% end %>
+<% end %>

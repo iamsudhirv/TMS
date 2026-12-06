@@ -1,0 +1,32 @@
+.form-label { font-weight: 500; font-size: .85rem; margin-bottom: .3rem; }
+.form-text { color: var(--text-muted); }
+.field-errors { color: $danger; font-size: .8rem; margin-top: .25rem; }
+.form-section { padding-bottom: 1.25rem; margin-bottom: 1.25rem; border-bottom: 1px solid var(--border-soft);
+  &:last-child { border-bottom: 0; margin-bottom: 0; } }
+.permission-group { border: 1px solid var(--border-soft); border-radius: var(--radius); padding: .75rem 1rem; margin-bottom: .75rem; background: #fff;
+  h6 { text-transform: capitalize; color: var(--brand-800); font-size: .8rem; letter-spacing: .04em; } }
+
+.form-actions { display: flex; align-items: center; gap: .5rem; padding: .25rem 0 1rem; }
+
+// ---- searchable multi-select (multiselect_controller) --------------------------------------------
+.ms { position: relative; }
+.board-members-filter { min-width: 15rem; max-width: 28rem; .ms-control { min-height: 31px; padding: .1rem .4rem; } }
+.ms-control { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem; min-height: 42px; padding: .3rem .5rem; border: 1px solid #cbd0e4; border-radius: var(--radius); background: #fff; cursor: text;
+  &:focus-within { border-color: var(--brand-500); box-shadow: 0 0 0 .2rem rgba(99, 102, 241, .2); } }
+.ms-tags { display: contents; }
+.ms-tag { display: inline-flex; align-items: center; gap: .35rem; padding: .2rem .35rem .2rem .6rem; border-radius: var(--radius); background: var(--brand-100); color: var(--brand-800); font-size: .82rem; font-weight: 600; }
+.ms-remove { border: 0; background: rgba(0, 0, 0, .08); color: inherit; width: 18px; height: 18px; border-radius: 50%; line-height: 1; font-size: .9rem; cursor: pointer; padding: 0; &:hover { background: rgba(0, 0, 0, .18); } }
+.ms-search { flex: 1 1 8rem; min-width: 6rem; border: 0; outline: 0; padding: .25rem .2rem; background: transparent; }
+.ms-toggle { border: 0; background: none; color: var(--text-muted); cursor: pointer; padding: 0 .25rem; }
+.ms-menu { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 1050; margin: 0; padding: .3rem; list-style: none; max-height: 260px; overflow-y: auto; background: #fff; border: 1px solid var(--border-soft); border-radius: var(--radius); box-shadow: 0 12px 28px -10px rgba(30, 27, 75, .35); &[hidden] { display: none; } }
+.ms-option { display: flex; align-items: center; gap: .55rem; padding: .4rem .55rem; border-radius: var(--radius); cursor: pointer; font-size: .9rem;
+  &.active, &:hover { background: var(--brand-50); } &.selected { font-weight: 600; } }
+.ms-check { width: 18px; height: 18px; border: 1.5px solid #b6bad3; border-radius: var(--radius); display: inline-grid; place-items: center; font-size: .75rem; color: #fff; flex: none; .selected & { background: var(--brand-600); border-color: var(--brand-600); } }
+.ms-avatar { width: 24px; height: 24px; border-radius: 50%; display: inline-grid; place-items: center; background: var(--brand-200); color: var(--brand-950); font-size: .62rem; font-weight: 700; flex: none; }
+.ms-name { flex: 1; }
+.ms-meta { color: var(--text-muted); margin-left: auto; }
+.ms-empty { padding: .6rem; color: var(--text-muted); font-size: .85rem; }
+
+// New / edit task: main column + sticky details sidebar (no overflow clipping, so the multi-select menus can open freely)
+.form-side { @include media-breakpoint-up(lg) { position: sticky; top: calc(var(--topbar-height) + 1rem); } .form-card { margin-bottom: 1rem; } }
+.task-form-layout .form-actions { padding-top: 0; }

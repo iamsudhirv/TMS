@@ -1,0 +1,50 @@
+// ---- timesheet page ---------------------------------------------------------------------------
+.ts-unit { font-size: .8rem; font-weight: 500; color: var(--text-muted); }
+
+// week picker:  ‹  30 Nov – 06 Dec 2026  ›
+.ts-weeknav { display: inline-flex; align-items: stretch; border: 1px solid var(--border-soft); border-radius: var(--radius); background: #fff; overflow: hidden;
+  .ts-weeknav-btn { display: grid; place-items: center; width: 36px; color: var(--text-muted); text-decoration: none; &:hover { background: var(--brand-50); color: var(--brand-600); } }
+  .ts-weeknav-label { display: inline-flex; align-items: center; gap: .45rem; padding: 0 .9rem; font-weight: 600; font-size: .9rem; color: var(--brand-950); border-left: 1px solid var(--border-soft); border-right: 1px solid var(--border-soft); white-space: nowrap; .icon { color: var(--brand-500); } } }
+
+// seven-day strip
+.ts-week { padding: 1rem 1.1rem 1.1rem;
+  .ts-week-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: .75rem; h2 { font-size: .95rem; font-weight: 700; color: var(--brand-800); margin: 0; } } }
+.ts-week-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .5rem; }
+.ts-day { display: flex; flex-direction: column; align-items: center; gap: .3rem; padding: .5rem .25rem; border-radius: var(--radius); border: 1px solid transparent;
+  .ts-day-bar { width: 100%; max-width: 44px; height: 72px; display: flex; align-items: flex-end; background: var(--brand-50); border-radius: var(--radius); overflow: hidden;
+    span { display: block; width: 100%; min-height: 3px; background: var(--brand-gradient); border-radius: var(--radius) var(--radius) 0 0; } }
+  .ts-day-time { font-size: .8rem; font-weight: 700; color: var(--brand-950); }
+  .ts-day-name { font-size: .75rem; color: var(--text-muted); span { font-weight: 700; color: var(--text-body); margin-left: .1rem; } }
+  &.is-empty { .ts-day-bar span { min-height: 0; } .ts-day-time { color: var(--text-muted); font-weight: 500; } }
+  &.is-weekend { .ts-day-bar { background: #f3f4fa; } }
+  &.is-today { border-color: var(--brand-300); background: var(--brand-50); .ts-day-name { color: var(--brand-800); font-weight: 600; } } }
+
+// toolbar with labelled filters
+.ts-filters { gap: .75rem 1rem; }
+.ts-filter { display: inline-flex; align-items: center; gap: .5rem; margin: 0;
+  span { font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); }
+  .form-select { width: auto; min-width: 10rem; } }
+
+// entries grouped by day
+.ts-section + .ts-section { border-top: 1px solid var(--border-soft); }
+.ts-section-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .7rem 1rem; background: #f9faff; border-bottom: 1px solid var(--border-soft);
+  h3 { margin: 0; font-size: .92rem; font-weight: 700; color: var(--brand-950); display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; span { font-weight: 500; color: var(--text-muted); font-size: .85rem; } }
+  .ts-today { font-style: normal; font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; padding: .1rem .45rem; border-radius: var(--radius); background: var(--brand-600); color: #fff; }
+  .ts-section-total { font-weight: 700; color: var(--brand-800); white-space: nowrap; small { margin-left: .5rem; font-weight: 500; color: var(--text-muted); font-size: .75rem; } } }
+.ts-entries { list-style: none; margin: 0; padding: 0; }
+.ts-entry { display: grid; grid-template-columns: minmax(0, 1fr) auto 5.5rem; align-items: center; gap: 1rem; padding: .75rem 1rem; border-bottom: 1px solid var(--border-soft);
+  &:last-child { border-bottom: 0; } &:hover { background: #fafbff; }
+  .ts-entry-task { display: flex; align-items: baseline; gap: .5rem; flex-wrap: wrap; }
+  .ts-entry-note { margin-top: .15rem; font-size: .82rem; color: var(--text-muted); overflow-wrap: anywhere; }
+  .ts-entry-meta { display: flex; align-items: center; gap: .5rem .9rem; flex-wrap: wrap; justify-content: flex-end; font-size: .82rem; color: var(--text-muted); }
+  .ts-project { display: inline-flex; align-items: center; gap: .3rem; padding: .15rem .55rem; border-radius: var(--radius); background: var(--brand-50); color: var(--brand-800); font-weight: 500; white-space: nowrap; }
+  .ts-person { display: inline-flex; align-items: center; gap: .4rem; white-space: nowrap; color: var(--text-body); }
+  .ts-entry-time { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--brand-950); } }
+
+@media (max-width: 767px) {
+  .ts-entry { grid-template-columns: minmax(0, 1fr) auto; .ts-entry-meta { grid-column: 1 / -1; grid-row: 2; justify-content: flex-start; } }
+  .ts-week-days { gap: .25rem; .ts-day-time { font-size: .68rem; } .ts-day-bar { height: 56px; } }
+  .ts-weeknav .ts-weeknav-label { padding: 0 .6rem; font-size: .8rem; } }
+
+// Bar heights in 5% steps (classes, not inline styles, so the strict CSP stays intact).
+@for $i from 0 through 20 { .ts-day-bar .ts-h-#{$i * 5} { height: #{$i * 5}%; } }

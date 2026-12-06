@@ -1,0 +1,5 @@
+<p>Hi <%= @notification.recipient.first_name %>,</p>
+<p><%= @text %></p>
+<% if @notification.data["excerpt"].present? %><blockquote><%= @notification.data["excerpt"] %></blockquote><% end %>
+<p><%= link_to "Open #{@task.key}", @url %></p>
+<p style="color:#6b7a72;font-size:12px">You can change which emails you receive in your Tasku preferences.</p>

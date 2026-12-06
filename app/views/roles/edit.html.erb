@@ -1,0 +1,4 @@
+<% content_for :title, "Edit #{@role.name}" %>
+<% breadcrumbs ["Roles & permissions", roles_path], [@role.name] %>
+<%= page_header "Edit role", subtitle: @role.name %>
+<div class="card"><div class="card-body"><%= render "form", role: @role, permissions: @permissions %></div></div>

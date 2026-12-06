@@ -1,0 +1,18 @@
+<%# locals: project, tickets ({by_status:, total:, done:, left:}), statuses. Hover/focus shows every status with its count. %>
+<% total = tickets[:total] %>
+<% items = statuses.map { |s| { name: s.name, color: s.color, count: tickets[:by_status][s.id] } } %>
+<div class="tickets-cell" tabindex="0" data-controller="popover" data-popover-title-value="<%= project.name %> · <%= pluralize(total, 'ticket') %>" data-popover-items-value="<%= items.to_json %>"
+     aria-label="<%= project.name %>: <%= total %> tickets, <%= tickets[:done] %> done, <%= tickets[:left] %> left">
+  <% if total.zero? %>
+    <span class="text-muted small">No tickets yet</span>
+  <% else %>
+    <div class="tickets-numbers"><strong><%= number_with_delimiter(total) %></strong> total <span class="sep">·</span> <span class="t-done"><strong><%= number_with_delimiter(tickets[:done]) %></strong> done</span> <span class="sep">·</span> <span class="t-left"><strong><%= number_with_delimiter(tickets[:left]) %></strong> left</span></div>
+    <% x = 0.0 %>
+    <svg class="status-bar" viewBox="0 0 100 8" preserveAspectRatio="none" role="img" aria-hidden="true">
+      <rect class="seg-track" x="0" y="0" width="100" height="8"/>
+      <% statuses.each do |s| %><% count = tickets[:by_status][s.id] %><% next if count.zero? %><% width = (count * 100.0 / total).round(2) %>
+        <rect class="seg-<%= s.color %>" x="<%= x.round(2) %>" y="0" width="<%= width %>" height="8"/><% x += width %>
+      <% end %>
+    </svg>
+  <% end %>
+</div>

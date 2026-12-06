@@ -1,0 +1,4 @@
+<p>Hello,</p>
+<p><strong><%= @invitation.invited_by.full_name %></strong> has invited you to join <strong><%= @organization.name %></strong> on Tasku as <strong><%= @invitation.role.name %></strong>.</p>
+<p><%= link_to "Accept invitation", @url %></p>
+<p>This link expires on <%= l @invitation.expires_at.to_date, format: :long %>. If you weren't expecting this, you can ignore this email.</p>

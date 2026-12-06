@@ -1,0 +1,18 @@
+<%# locals: task, comment, chips (optional: members to offer as @mention chips) %>
+<% chips = local_assigns[:chips] || [] %>
+<%= form_with model: comment, url: task_comments_path(task), class: "composer", data: { controller: "mention-chips" } do |f| %>
+  <% if comment.errors.any? %><div class="alert alert-danger py-2 mb-2"><%= comment.errors.full_messages.to_sentence %></div><% end %>
+  <% if comment.parent_id %><%= f.hidden_field :parent_id %><% end %>
+  <%= render layout: "shared/markdown_editor", locals: { form: f, attribute: :body, rows: (comment.parent_id ? 3 : 5), required: true, label: "Comment",
+        placeholder: (comment.parent_id ? "Write a reply…" : "Add a comment… format with the toolbar, or @mention someone"),
+        textarea_data: { mention_chips_target: "input", action: "keydown->editor#shortcut keydown->mention-chips#submitOnShortcut" } } do %>
+    <div class="composer-bar">
+      <div class="chip-scroller">
+        <% chips.each do |u| %>
+          <button type="button" class="mention-chip" data-username="<%= u.username %>" data-action="mention-chips#insert" title="Mention @<%= u.username %>"><%= avatar u, size: "sm" %><%= u.full_name %> <%= icon "plus", size: 12 %></button>
+        <% end %>
+      </div>
+      <button type="submit" class="send-btn" aria-label="<%= comment.parent_id ? 'Reply' : 'Comment' %>" title="Send (Ctrl/⌘ + Enter)"><%= icon "send", size: 16 %><span class="visually-hidden"><%= comment.parent_id ? "Reply" : "Comment" %></span></button>
+    </div>
+  <% end %>
+<% end %>

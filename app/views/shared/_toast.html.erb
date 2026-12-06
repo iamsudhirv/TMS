@@ -1,0 +1,9 @@
+<div class="toast align-items-center <%= 'toast-error' if kind == :error %>" role="<%= kind == :error ? 'alert' : 'status' %>" data-controller="toast">
+  <div class="d-flex">
+    <div class="toast-body d-flex gap-2 align-items-start">
+      <%= icon(kind == :error ? "circle-alert" : "check", size: 18, class: kind == :error ? "text-danger" : "text-success") %>
+      <span><%= message %></span>
+    </div>
+    <button type="button" class="btn-close me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+  </div>
+</div>

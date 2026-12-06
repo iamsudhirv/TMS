@@ -1,0 +1,41 @@
+<% base = @project ? project_calendar_path(@project) : calendar_path %>
+<% content_for :title, "#{@project&.name || 'Organization'} calendar" %>
+<% if @project %>
+  <%= render "projects/header", project: @project, current: :calendar %>
+<% else %>
+  <% breadcrumbs ["Calendar"] %>
+  <%= page_header "Calendar", subtitle: "Task due dates and project deadlines across your projects." %>
+<% end %>
+<div class="card calendar-card">
+  <div class="table-toolbar">
+    <%= link_to "←", url_for(month: (@month - 1.month).strftime("%Y-%m"), assignee: params[:assignee]), class: "btn btn-sm btn-outline-secondary", "aria-label": "Previous month" %>
+    <strong><%= @month.strftime("%B %Y") %></strong>
+    <%= link_to "→", url_for(month: (@month + 1.month).strftime("%Y-%m"), assignee: params[:assignee]), class: "btn btn-sm btn-outline-secondary", "aria-label": "Next month" %>
+    <%= link_to "Today", url_for(assignee: params[:assignee]), class: "btn btn-sm btn-outline-secondary" %>
+    <%= link_to (params[:assignee] == "me" ? "Show everyone" : "Only mine"), url_for(month: @month.strftime("%Y-%m"), assignee: (params[:assignee] == "me" ? nil : "me")), class: "btn btn-sm btn-outline-secondary ms-auto" %>
+  </div>
+  <div class="calendar" role="grid" aria-label="<%= @month.strftime('%B %Y') %>">
+    <% Date::DAYNAMES.rotate(Date.current.beginning_of_week.wday).each do |d| %><div class="calendar-dow" role="columnheader"><%= d.first(3) %></div><% end %>
+    <% (@grid_start..@grid_end).each do |day| %>
+      <% tasks = @tasks_by_day.fetch(day, []) %>
+      <% milestones = @projects_by_day.fetch(day, []) %>
+      <div class="calendar-day <%= 'other-month' if day.month != @month.month %> <%= 'today' if day == Date.current %> <%= 'weekend' if day.saturday? || day.sunday? %> <%= 'has-items' if tasks.any? || milestones.any? %>" role="gridcell">
+        <div class="calendar-date"><%= day.day %></div>
+        <% milestones.each do |p| %><%= link_to project_path(p), class: "calendar-item calendar-project", title: "Project due: #{p.name}" do %><%= icon "flag", size: 11 %> <%= p.name %><% end %><% end %>
+        <% tasks.first(3).each do |t| %>
+          <%= link_to t.title, task_path(t), class: "calendar-item status-#{t.task_status.color} priority-#{t.priority} #{'task-done' if t.done?} #{'overdue' if t.overdue?}", title: "#{t.key} · #{t.task_status.name} · #{t.priority.humanize}" %>
+        <% end %>
+        <% if tasks.size > 3 %>
+          <details><summary class="small text-muted">+<%= tasks.size - 3 %> more</summary>
+            <% tasks.drop(3).each do |t| %><%= link_to t.title, task_path(t), class: "calendar-item status-#{t.task_status.color} priority-#{t.priority} #{'task-done' if t.done?} #{'overdue' if t.overdue?}", title: "#{t.key} · #{t.task_status.name}" %><% end %>
+          </details>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+  <div class="calendar-legend">
+    <span>Status colour</span> <% @statuses.each do |s| %><span class="chip chip-<%= s.color %>"><%= s.name %></span><% end %>
+    <span class="ms-2">Left edge = priority:</span>
+    <span class="text-danger">● critical</span> <span class="text-warning">● high</span><span class="text-primary">● medium</span> <span>● low</span>
+  </div>
+</div>

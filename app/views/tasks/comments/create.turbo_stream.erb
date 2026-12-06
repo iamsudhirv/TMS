@@ -1,0 +1,11 @@
+<% if @comment.persisted? %>
+  <% if @comment.parent_id %>
+    <%# A reply: re-render the whole thread so replies and the reply box stay together. %>
+    <%= turbo_stream.replace dom_id(@comment.parent), partial: "tasks/comments/comment", locals: { comment: @comment.parent } %>
+  <% else %>
+    <%= turbo_stream.append "comments", partial: "tasks/comments/comment", locals: { comment: @comment } %>
+    <%= turbo_stream.replace "comment_form", partial: "tasks/comments/form_wrapper", locals: { task: @task } %>
+  <% end %>
+<% else %>
+  <%= turbo_stream.replace "comment_form", partial: "tasks/comments/form_wrapper", locals: { task: @task, comment: @comment } %>
+<% end %>

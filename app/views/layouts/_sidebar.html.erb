@@ -1,0 +1,74 @@
+<aside class="sidebar" aria-label="Primary">
+  <%= link_to root_path, class: "sidebar-brand" do %>
+    <span class="brand-mark"><%= render "shared/logo", size: 34, uid: "side" %></span><span class="brand-text">Tasku</span>
+  <% end %>
+
+  <div class="org-switcher dropdown">
+    <button class="btn btn-sm" data-bs-toggle="dropdown" aria-expanded="false" title="<%= current_organization.name %>">
+      <% if current_organization.logo.attached? %>
+        <%= image_tag image_source(current_organization.logo, 64), class: "avatar avatar-sm org-switch-logo", alt: "" %>
+      <% else %>
+        <span class="avatar avatar-sm"><%= current_organization.name[0].upcase %></span>
+      <% end %>
+      <span class="org-name flex-grow-1 text-truncate"><%= current_organization.name %></span>
+      <%= icon "chevron-down", size: 14 %>
+    </button>
+    <ul class="dropdown-menu w-100">
+      <li class="dropdown-header">Switch organization</li>
+      <% current_user.accessible_organizations.each do |org| %>
+        <li>
+          <%= button_to switch_organization_path(org.slug), class: "dropdown-item #{'active' if org == current_organization}", form: { class: "m-0" } do %>
+            <%= org.name %>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  </div>
+
+  <nav>
+    <div class="nav-section">Workspace</div>
+    <%= nav_item "Dashboard", dashboard_path, "layout-dashboard" %>
+    <% if policy_context.can?("projects.view") %>
+      <%= nav_item "Projects", projects_path, "folder-kanban", active: controller_path.start_with?("projects") %>
+    <% end %>
+    <% if policy_context.can?("tasks.view") %>
+      <%= nav_item "My tasks", my_tasks_path, "list-checks", active: action_name == "mine" %>
+    <% end %>
+    <% if policy_context.can?("tasks.view") %>
+      <%= nav_item "Calendar", calendar_path, "calendar-days", active: controller_name == "calendars" && params[:project_id].blank? %>
+    <% end %>
+    <% if policy_context.can?("time.track") || policy_context.can?("time.view_all") %>
+      <%= nav_item "Timesheet", timesheet_path, "timer", active: controller_name == "timesheets" %>
+    <% end %>
+    <% if policy_context.can?("tasks.view") || policy_context.can?("reports.view") %>
+      <%= nav_item "Exports", exports_path, "download", active: controller_name == "exports" %>
+    <% end %>
+    <% if policy_context.can?("reports.view") %>
+      <%= nav_item "Reports", report_path, "bar-chart-3", active: controller_name == "reports" && params[:project_id].blank? %>
+    <% end %>
+    <% if policy_context.can?("users.view") %>
+      <div class="nav-section">Organization</div>
+      <%= nav_item "Members", members_path, "users", active: controller_name.in?(%w[members invitations]) %>
+      <%= nav_item "Roles & permissions", roles_path, "shield-check", active: controller_name == "roles" %>
+      <%= nav_item "Organization", organization_path, "building-2", active: controller_name == "organizations" %>
+      <% if policy_context.can?("organization.settings") %>
+        <%= nav_item "Fonts", custom_fonts_path, "type", active: controller_name == "custom_fonts" %>
+      <% end %>
+      <% if policy_context.can?("tasks.configure") %>
+        <%= nav_item "Task settings", task_options_path, "tag", active: controller_name == "task_options" %>
+      <% end %>
+      <% if policy_context.can?("organization.settings") %>
+        <%= nav_item "Settings", edit_organizations_settings_path, "settings", active: controller_path == "organizations/settings" %>
+      <% end %>
+      <% if policy_context.can?("audit.view") %>
+        <%= nav_item "Audit log", activity_logs_path, "file-text", active: controller_name == "activity_logs" %>
+      <% end %>
+    <% end %>
+  </nav>
+
+  <div class="sidebar-footer">
+    <%= link_to profile_path, class: "nav-link" do %>
+      <%= avatar current_user, size: "sm" %><span class="nav-text user-text text-truncate"><%= current_user.full_name %></span>
+    <% end %>
+  </div>
+</aside>

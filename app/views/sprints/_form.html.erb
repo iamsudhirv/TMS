@@ -1,0 +1,11 @@
+<%# locals: sprint, project, url %>
+<%= form_with model: sprint, url: url, class: "card card-narrow" do |f| %>
+  <%= render "shared/form_errors", record: sprint %>
+  <div class="card-body row g-3">
+    <div class="col-12"><%= f.label :name, class: "form-label" %><%= f.text_field :name, class: "form-control", required: true, maxlength: 80, autofocus: true %></div>
+    <div class="col-12"><%= f.label :goal, "Sprint goal", class: "form-label" %><%= f.text_area :goal, rows: 3, class: "form-control", maxlength: 2000, placeholder: "What should be true when this sprint ends?" %></div>
+    <div class="col-md-6"><%= f.label :start_date, class: "form-label" %><%= f.date_field :start_date, class: "form-control", required: true %></div>
+    <div class="col-md-6"><%= f.label :end_date, class: "form-label" %><%= f.date_field :end_date, class: "form-control", required: true %></div>
+  </div>
+  <div class="card-footer d-flex gap-2"><%= f.submit class: "btn btn-primary" %><%= link_to "Cancel", (sprint.persisted? ? sprint_path(sprint) : project_sprints_path(project)), class: "btn btn-link" %></div>
+<% end %>

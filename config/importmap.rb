@@ -1,0 +1,11 @@
+pin "application"
+pin "@hotwired/turbo-rails", to: "turbo.min.js"
+pin "@hotwired/stimulus", to: "stimulus.min.js"
+pin "@hotwired/stimulus-loading", to: "stimulus-loading.js"
+pin_all_from "app/javascript/controllers", under: "controllers"
+pin_all_from "app/javascript/lib", under: "lib"
+pin "bootstrap", to: "bootstrap.js"
+pin "@popperjs/core", to: "@popperjs--core.js"
+pin "highcharts", to: "highcharts.js" # Highcharts 13.1.1 (UMD, sets window.Highcharts). Commercial use needs a Highsoft licence.
+pin "highcharts/modules/accessibility", to: "highcharts-accessibility.js"
+pin "sortablejs", to: "sortablejs.js"

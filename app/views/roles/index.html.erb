@@ -1,0 +1,25 @@
+<% content_for :title, "Roles & permissions" %>
+<% breadcrumbs ["Organization", organization_path], ["Roles & permissions"] %>
+<%= page_header "Roles & permissions", subtitle: "System roles are fixed; create custom roles for your own needs." do %>
+  <% if policy(Role).create? %><%= link_to new_role_path, class: "btn btn-primary" do %><%= icon "plus" %>New role<% end %><% end %>
+<% end %>
+<div class="card"><div class="table-responsive">
+  <table class="table table-hover data-table">
+    <thead><tr><th>Role</th><th>Type</th><th>Permissions</th><th>Members</th><th></th></tr></thead>
+    <tbody>
+      <% @roles.each do |role| %>
+        <tr>
+          <td><%= link_to role.name, role_path(role), class: "fw-medium link-plain" %><div class="small text-muted"><%= role.description %></div></td>
+          <td><%= role.system? ? tag.span("System", class: "badge-soft") : tag.span("Custom", class: "badge-soft badge-soft-info") %></td>
+          <td><%= role.permissions.size %></td>
+          <td><%= @member_counts.fetch(role.id, 0) %></td>
+          <td class="text-end">
+            <%= link_to "View", role_path(role), class: "btn btn-sm btn-outline-primary" %>
+            <% if policy(role).update? %><%= link_to "Edit", edit_role_path(role), class: "btn btn-sm btn-outline-primary" %><% end %>
+            <% if policy(role).destroy? %><%= button_to "Delete", role_path(role), method: :delete, class: "btn btn-sm btn-outline-danger", form: { class: "d-inline-block m-0", data: { turbo_confirm: "Delete the role #{role.name}?" } } %><% end %>
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</div></div>

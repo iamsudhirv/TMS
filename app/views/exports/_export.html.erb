@@ -1,0 +1,18 @@
+<tr id="<%= dom_id(export) %>">
+  <td><div class="fw-medium"><%= export.title %></div>
+    <div class="small text-muted"><%= export.kind.humanize %> · requested <%= time_ago_in_words(export.created_at) %> ago</div></td>
+  <td>
+    <% if export.ready? %><span class="badge-soft badge-soft-success">Ready</span>
+    <% elsif export.failed? %><span class="badge-soft badge-soft-danger" title="<%= export.error %>">Failed</span>
+    <% elsif export.status == "processing" %><span class="badge-soft badge-soft-info"><span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>Processing</span>
+    <% else %><span class="badge-soft badge-soft-warning">Queued</span>
+    <% end %>
+    <% if export.failed? && export.error.present? %><div class="small text-danger mt-1"><%= export.error %></div><% end %>
+  </td>
+  <td class="text-end"><%= export.row_count ? number_with_delimiter(export.row_count) : "—" %></td>
+  <td class="small text-muted"><%= export.expires_at ? "Expires #{format_org_date(export.expires_at)}" : "—" %></td>
+  <td class="text-end text-nowrap">
+    <% if export.ready? %><%= link_to export_path(export), class: "btn btn-sm btn-primary", data: { turbo: false } do %><%= icon "download", size: 14 %>Download<% end %><% end %>
+    <%= button_to icon("trash-2", size: 14), export_path(export), method: :delete, class: "btn btn-sm btn-icon btn-light-brand d-inline-block", form: { class: "d-inline m-0", data: { turbo_confirm: "Delete this export?" } }, "aria-label": "Delete export" %>
+  </td>
+</tr>

@@ -1,0 +1,20 @@
+<% content_for :title, "Exports" %>
+<% breadcrumbs ["Exports"] %>
+<%= turbo_stream_from current_user, :exports %>
+<%= content_for(:head) { tag.meta("http-equiv": "refresh", content: "10") } if @active %>
+<%= page_header "Exports", subtitle: "CSV files built in the background. They stay for #{current_organization.retention_days} days and are visible only to you." do %>
+  <% if policy(Export.new(kind: "tasks")).create? %><%= button_to exports_path, params: { kind: "tasks" }, class: "btn btn-outline-secondary", form: { class: "m-0" } do %><%= icon "download", size: 15 %>Export all tasks<% end %><% end %>
+  <% if policy(Export.new(kind: "timesheet")).create? %><%= button_to exports_path, params: { kind: "timesheet", user_id: (policy(TimeEntry).view_all? ? "all" : nil) }.compact, class: "btn btn-outline-secondary", form: { class: "m-0" } do %><%= icon "timer", size: 15 %>Export this week's timesheet<% end %><% end %>
+  <% if policy(Export.new(kind: "mis")).create? %><%= button_to exports_path, params: { kind: "mis" }, class: "btn btn-primary", form: { class: "m-0" } do %><%= icon "bar-chart-3", size: 15 %>Export MIS report<% end %><% end %>
+<% end %>
+<div class="card">
+  <% if @exports.any? %>
+    <div class="table-responsive"><table class="table data-table mb-0">
+      <thead><tr><th>Export</th><th>Status</th><th class="text-end">Rows</th><th>Retention</th><th></th></tr></thead>
+      <tbody id="exports"><%= render partial: "exports/export", collection: @exports, as: :export %></tbody>
+    </table></div>
+    <%= pagination_bar @pagy %>
+  <% else %>
+    <%= render "shared/empty_state", icon: "download", title: "No exports yet", body: "Use an Export button on the Tasks, Timesheet or Dashboard pages, or the buttons above." %>
+  <% end %>
+</div>

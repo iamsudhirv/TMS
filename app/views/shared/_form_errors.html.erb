@@ -1,0 +1,6 @@
+<% if record.errors.any? %>
+  <div class="alert alert-danger py-2" role="alert">
+    <strong>Please fix the following:</strong>
+    <ul class="mb-0 ps-3"><% record.errors.full_messages.each do |m| %><li><%= m %></li><% end %></ul>
+  </div>
+<% end %>

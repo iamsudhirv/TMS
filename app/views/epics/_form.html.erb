@@ -1,0 +1,88 @@
+<%# locals: epic, project, url, guide (optional: show the "About epics" explanation, used on the new page) %>
+<% guide = local_assigns.fetch(:guide, false) %>
+<% color = epic.color.presence || Epic::COLORS.first %>
+<%= form_with model: epic, url: url, class: "epic-form row g-4", data: { controller: "epic-form", epic_form_fallback_value: "#{epic_label} name" } do |f| %>
+  <div class="col-xl-7">
+    <%= render "shared/form_errors", record: epic %>
+
+    <section class="form-step">
+      <header><span class="form-step-num">1</span><div><h2><%= epic.persisted? ? "Name and describe it" : "Name your #{epic_label.downcase}" %></h2><p>Short and outcome-focused, like “Checkout” or “Payroll payments”.</p></div></header>
+      <div class="form-step-body">
+        <%= f.label :name, class: "form-label" %>
+        <%= f.text_field :name, class: "form-control form-control-lg", required: true, maxlength: 120, autofocus: true, placeholder: "e.g. Mobile app launch", data: { epic_form_target: "name", action: "input->epic-form#update" } %>
+        <%= f.label :description, class: "form-label mt-3" %>
+        <%= f.text_area :description, rows: 4, class: "form-control", maxlength: 5000, placeholder: "What is this about, and why does it matter?", data: { epic_form_target: "description", action: "input->epic-form#update" } %>
+      </div>
+    </section>
+
+    <section class="form-step">
+      <header><span class="form-step-num">2</span><div><h2>Pick a colour</h2><p>It tags every task and chart of this <%= epic_label.downcase %>, so it stands out at a glance.</p></div></header>
+      <div class="form-step-body">
+        <div class="swatches swatches-lg" role="radiogroup" aria-label="Colour">
+          <% Epic::COLORS.each do |c| %>
+            <label class="swatch swatch-<%= c %>" title="<%= c.humanize %>"><%= f.radio_button :color, c, checked: c == color, data: { epic_form_target: "color", action: "epic-form#update" } %><span class="visually-hidden"><%= c.humanize %></span></label>
+          <% end %>
+        </div>
+        <% if epic.persisted? %>
+          <%= f.label :status, class: "form-label mt-3" %>
+          <%= f.select :status, Epic::STATUSES.map { |s| [ s.humanize, s ] }, {}, class: "form-select w-auto" %>
+        <% end %>
+      </div>
+    </section>
+
+    <section class="form-step">
+      <header><span class="form-step-num">3</span><div><h2>Set a timeline <small class="text-muted fw-normal">(optional)</small></h2><p>Give the whole goal a start and due date to spot delays early.</p></div></header>
+      <div class="form-step-body row g-3">
+        <div class="col-sm-6"><%= f.label :start_date, class: "form-label" %><%= f.date_field :start_date, class: "form-control", data: { epic_form_target: "start", action: "input->epic-form#update" } %></div>
+        <div class="col-sm-6"><%= f.label :due_date, class: "form-label" %><%= f.date_field :due_date, class: "form-control", data: { epic_form_target: "due", action: "input->epic-form#update" } %></div>
+      </div>
+    </section>
+
+    <div class="form-actions">
+      <%= f.submit (epic.persisted? ? "Save changes" : "Create #{epic_label.downcase}"), class: "btn btn-primary btn-lg" %>
+      <%= link_to "Cancel", (epic.persisted? ? epic_path(epic) : project_epics_path(project)), class: "btn btn-link" %>
+    </div>
+  </div>
+
+  <aside class="col-xl-5">
+    <div class="epic-side">
+      <div class="card epic-preview">
+        <div class="card-header"><%= icon "eye", size: 16 %>Live preview</div>
+        <div class="card-body">
+          <span class="chip chip-<%= color %>" data-epic-form-target="chip"><%= epic_label %></span>
+          <h3 class="epic-preview-title" data-epic-form-target="title"><%= epic.name.presence || "#{epic_label} name" %></h3>
+          <p class="epic-preview-summary" data-epic-form-target="summary"><%= epic.description.present? ? truncate(epic.description, length: 110) : "Your description shows here." %></p>
+          <%= progress_bar 0 %>
+          <div class="epic-preview-meta"><span><%= icon "calendar-days", size: 14 %><span data-epic-form-target="dates">No dates set</span></span><span><%= icon "list-checks", size: 14 %>0 tasks yet</span></div>
+        </div>
+      </div>
+
+      <% if guide %>
+        <div class="card epic-guide">
+          <div class="card-header"><%= icon "info", size: 16 %>About <%= epics_label.downcase %></div>
+          <div class="card-body">
+            <h2 class="h6">What is <%= article_for(epic_label) %> <%= epic_label.downcase %>?</h2>
+            <p>A big goal or feature that is too large for one task, such as <em>Checkout</em>, <em>Payroll payments</em> or <em>Mobile app launch</em>. It holds all the tasks needed to deliver it, so you can talk about the goal instead of 40 separate tickets.</p>
+
+            <h2 class="h6">Why create one?</h2>
+            <ul class="benefit-list list-unstyled">
+              <li><%= icon "bar-chart-3", size: 18 %><span><strong>See progress at a glance</strong> The percentage done is worked out from its tasks.</span></li>
+              <li><%= icon "layers", size: 18 %><span><strong>One place for everything</strong> Every task, <%= stories_label.downcase %> and owner of that goal together.</span></li>
+              <li><%= icon "pie-chart", size: 18 %><span><strong>Analytics</strong> Status, priority, workload and weekly charts for just this goal.</span></li>
+              <li><%= icon "calendar-days", size: 18 %><span><strong>Deadlines</strong> One start and due date for the whole goal.</span></li>
+            </ul>
+
+            <h2 class="h6">How to create and use it</h2>
+            <ol>
+              <li>Name it, add a short description, pick a colour and (if you know them) dates.</li>
+              <li>Press <strong>Create <%= epic_label.downcase %></strong>. You land on its page and can add <%= stories_label.downcase %> and tasks.</li>
+              <li>For existing tasks: open a task and choose this <%= epic_label.downcase %> in its <strong><%= epic_label %></strong> field, or use <strong>+ Add <%= epic_label.downcase %></strong> there.</li>
+              <li>When all the work is finished, edit it and set the status to <strong>Done</strong>.</li>
+            </ol>
+            <p class="text-muted small mb-0">Structure: <%= epic_label %> → <%= story_label %> → task → subtask. Use only the levels you need.</p>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  </aside>
+<% end %>

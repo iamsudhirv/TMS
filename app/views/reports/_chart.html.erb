@@ -1,0 +1,14 @@
+<%# locals: title, type, labels, datasets (array of {label:, data:}), stacked %>
+<div class="card h-100"><div class="card-header"><%= title %></div><div class="card-body">
+  <% if datasets.all? { |d| d[:data].sum.zero? } %>
+    <p class="text-muted mb-0">No data yet.</p>
+  <% else %>
+    <div class="chart-box" data-controller="chart" data-chart-type-value="<%= type %>" data-chart-labels-value="<%= labels.to_json %>" data-chart-datasets-value="<%= datasets.to_json %>" data-chart-stacked-value="<%= local_assigns.fetch(:stacked, false) %>" data-chart-horizontal-value="<%= local_assigns.fetch(:horizontal, false) %>">
+      <div class="chart-canvas" data-chart-target="canvas" role="img" aria-label="<%= title %>"></div>
+    </div>
+    <details class="mt-2"><summary class="small text-muted">View as table</summary>
+      <table class="table table-sm mb-0"><thead><tr><th></th><% datasets.each do |d| %><th class="text-end"><%= d[:label] %></th><% end %></tr></thead>
+        <tbody><% labels.each_with_index do |l, i| %><tr><td><%= l %></td><% datasets.each do |d| %><td class="text-end"><%= d[:data][i] %></td><% end %></tr><% end %></tbody></table>
+    </details>
+  <% end %>
+</div></div>

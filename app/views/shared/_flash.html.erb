@@ -1,0 +1,6 @@
+<div class="toast-stack" id="toasts" aria-live="polite">
+  <% flash.each do |type, message| %>
+    <% next if message.blank? %>
+    <%= render "shared/toast", message: message, kind: (type.to_s == "notice" ? :success : :error) %>
+  <% end %>
+</div>

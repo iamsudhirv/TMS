@@ -1,0 +1,128 @@
+<%# locals: task, effort (Tasks::Effort::Result). One ticket from development through QA and the reporter's check to closed: where it is, who has it, each phase's estimate vs actual, and the hand-over actions. %>
+<% fmt = ->(h) { h.nil? ? "—" : "#{h.round(2).to_s.delete_suffix('.0')}h" } %>
+<% signed = ->(h) { h.nil? ? "—" : "#{h.positive? ? '+' : ''}#{h.round(2).to_s.delete_suffix('.0')}h" } %>
+<% tone = ->(h) { h.nil? || h.zero? ? "" : (h.positive? ? "over" : "under") } %>
+<% stages = [ [ "dev", "Dev", "pencil" ], [ "qa", "QA", "shield-check" ], [ "verify", "Verify", "user-check" ], [ "closed", "Closed", "check" ] ] %>
+<% current_index = stages.index { |key, _, _| key == task.stage } %>
+<% owners = task.current_owners %>
+<section class="side-card lifecycle-card" id="effort">
+  <h2 class="side-title"><%= icon "timer", size: 14 %>Lifecycle &amp; effort</h2>
+
+  <ol class="lifecycle list-unstyled" aria-label="Ticket lifecycle">
+    <% stages.each_with_index do |(key, label, ic), i| %>
+      <li class="lifecycle-step stage-<%= key %> <%= i < current_index ? 'done' : (i == current_index ? 'current' : '') %>" <%= 'aria-current=step'.html_safe if i == current_index %>>
+        <span class="step-dot"><%= icon(i < current_index ? "check" : ic, size: 14) %></span>
+        <span class="step-label"><%= label %></span>
+      </li>
+    <% end %>
+  </ol>
+
+  <div class="owner-box stage-<%= task.stage %>">
+    <div class="owner-heading">
+      <span class="owner-label">Now with</span>
+      <span class="owner-stage">
+        <%= { "dev" => "Development", "qa" => "Testing · QA", "verify" => "Verification · reporter", "closed" => "Closed" }.fetch(task.stage) %>
+        <% if task.stage == "closed" && task.verified_at %>· verified <%= format_org_date task.verified_at %><% end %>
+      </span>
+    </div>
+    <% if owners.any? %>
+      <div class="people-row"><% owners.each do |u| %><span class="person-chip" title="<%= u.full_name %>"><%= avatar u, size: "sm" %><span><%= u.full_name %></span></span><% end %></div>
+    <% elsif task.stage != "closed" %><span class="text-muted small">Unassigned</span><% end %>
+    <% if task.qa_result == "rejected" && task.stage == "dev" %><div class="mt-2"><span class="badge-soft badge-soft-warning">Sent back to development</span></div><% end %>
+  </div>
+
+  <div class="phase-list">
+    <% [ [ effort.dev, "dev", "Development", "pencil", task.hours_required, policy(task).estimate_dev?, "Dev" ],
+         [ effort.qa, "qa", "QA", "shield-check", task.qa_hours_required, policy(task).estimate_qa?, "QA" ],
+         [ effort.verify, "verify", "Verification", "user-check", nil, false, nil ] ].each do |phase, key, title, ic, value, can_estimate, short| %>
+      <% estimate = phase.estimate_hours %>
+      <% pct = estimate&.positive? ? [ (phase.actual_hours / estimate * 100).round, 100 ].min : 0 %>
+      <div class="phase-card stage-<%= key %> <%= 'is-current' if task.stage == key %>">
+        <div class="phase-head">
+          <span class="phase-title"><span class="phase-icon"><%= icon ic, size: 14 %></span><%= title %></span>
+          <span class="d-inline-flex align-items-center gap-2">
+            <% if phase.variance_hours %><span class="variance-chip <%= tone.call phase.variance_hours %> phase-variance"><%= signed.call phase.variance_hours %></span><% end %>
+            <button type="button" class="phase-log-btn" data-bs-toggle="modal" data-bs-target="#phase-log-<%= key %>" title="See what <%= title.downcase %> did on this ticket" aria-label="Open the <%= title %> log"><%= icon "list-checks", size: 14 %>Log<% if @phase_log.logs[key].any? %> <span class="phase-log-count"><%= @phase_log.logs[key].size %></span><% end %></button>
+          </span>
+        </div>
+        <div class="phase-people small">
+          <% if phase.people.any? %><span class="avatar-stack"><% phase.people.each { |u| concat avatar(u, size: "sm") } %></span> <span class="text-muted"><%= phase.people.map(&:first_name).to_sentence %></span>
+          <% else %><span class="text-muted">No one assigned yet</span><% end %>
+        </div>
+        <div class="phase-numbers">
+          <div><span class="num-label">Estimated</span><span class="num-value phase-estimated"><%= fmt.call estimate %></span></div>
+          <div><span class="num-label">Actual</span><span class="num-value phase-actual"><%= fmt.call phase.actual_hours %></span></div>
+        </div>
+        <% if key != "verify" %><div class="phase-bar progress <%= 'over' if phase.variance_hours.to_f.positive? %>" role="progressbar" aria-label="<%= title %> hours used" aria-valuenow="<%= pct %>" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar pct-<%= pct %>"></div></div><% end %>
+        <% if can_estimate %>
+          <%= form_with url: estimate_task_qa_path(task), method: :post, class: "estimate-form" do %>
+            <%= hidden_field_tag :phase, key, id: nil %>
+            <%= label_tag "hours_#{key}", "#{short} estimate (hours)#{' — please add' if value.nil?}", class: "estimate-label #{'missing' if value.nil?}" %>
+            <div class="estimate-inputs">
+              <%= number_field_tag :hours, value&.to_f, id: "hours_#{key}", min: 0, step: "0.25", class: "form-control", required: true, placeholder: "e.g. 8" %>
+              <%= submit_tag "Save", class: "btn btn-outline-primary" %>
+            </div>
+          <% end %>
+        <% elsif key == "verify" %><div class="form-text mt-1">Tracked, not estimated.</div><% end %>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="effort-totals">
+    <div class="total-tile"><span class="num-label">Estimated</span><span class="num-value total-estimated"><%= fmt.call effort.estimate_hours %></span></div>
+    <div class="total-tile"><span class="num-label">Actual</span><span class="num-value total-actual"><%= fmt.call effort.actual_hours %></span></div>
+    <div class="total-tile <%= tone.call effort.variance_hours %>"><span class="num-label">Variance</span><span class="num-value total-variance"><%= signed.call effort.variance_hours %></span></div>
+  </div>
+  <div class="form-text mb-3">Variance compares Dev + QA time with their estimates; verification time is tracked but not estimated.</div>
+
+
+  <% if effort.contributions.any? && (@effort_people_visible || effort.contributions.any? { |c| c[:user]&.id == current_user.id }) %>
+    <div class="small text-muted mb-1">Who logged what</div>
+    <ul class="effort-people list-unstyled small mb-2">
+      <% effort.contributions.each do |c| %>
+        <% next unless @effort_people_visible || c[:user]&.id == current_user.id %>
+        <li><span class="chip chip-<%= { 'qa' => 'amber', 'verify' => 'violet' }.fetch(c[:phase], 'sky') %>"><%= { "qa" => "QA", "verify" => "Verify" }.fetch(c[:phase], "Dev") %></span> <%= c[:user]&.full_name || "Former member" %> · <strong><%= fmt.call c[:hours] %></strong></li>
+      <% end %>
+    </ul>
+  <% end %>
+
+  <% if policy(task).assign_qa? && @qa_candidates %>
+    <details class="qa-assign" <%= "open" unless task.qa_assignee_id %>>
+      <summary class="btn btn-outline-primary"><%= icon "user-check", size: 14 %><%= task.qa_assignee_id ? "Change QA" : "Assign to QA" %></summary>
+      <%= form_with url: assign_task_qa_path(task), method: :post, class: "mt-2 row g-2" do %>
+        <div class="col-12"><%= label_tag "qa_assignee_id", "QA member", class: "form-label small mb-1" %>
+          <%= select_tag :qa_assignee_id, options_for_select(@qa_candidates.map { |u| [ u.full_name, u.id ] }, task.qa_assignee_id), include_blank: "Choose…", class: "form-select", required: true %></div>
+        <div class="col-12"><%= label_tag "qa_hours_required", "Estimated QA hours", class: "form-label small mb-1" %>
+          <%= number_field_tag :qa_hours_required, task.qa_hours_required&.to_f, min: 0, step: "0.5", class: "form-control" %></div>
+        <div class="col-12"><%= submit_tag (task.qa_assignee_id ? "Reassign QA" : "Assign to QA"), class: "btn btn-primary w-100" %>
+          <div class="form-text">Status becomes “Ready for QA”. Development effort stays on this ticket.</div></div>
+      <% end %>
+    </details>
+  <% end %>
+
+  <% if task.stage == "verify" && policy(task).verify? %>
+    <div class="qa-review mt-2">
+      <p class="small text-muted mb-2">QA approved this. Check it and close the ticket, or reopen it for development.</p>
+      <%= form_with url: verify_task_qa_path(task), method: :post, class: "m-0 mb-2" do %>
+        <%= text_field_tag :note, nil, class: "form-control mb-2", placeholder: "Note (optional)", maxlength: 500, "aria-label": "Verification note" %>
+        <div class="d-flex gap-2">
+          <%= submit_tag "Verify & close", class: "btn btn-success flex-grow-1" %>
+          <%= submit_tag "Reopen", formaction: reopen_task_qa_path(task), class: "btn btn-outline-danger flex-grow-1" %>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+
+  <% if policy(task).qa_review? && task.qa_result != "approved" %>
+    <div class="qa-review mt-2">
+      <%= form_with url: approve_task_qa_path(task), method: :post, class: "m-0 mb-2" do %>
+        <%= text_field_tag :note, nil, class: "form-control mb-2", placeholder: "QA note (optional)", maxlength: 500, "aria-label": "QA note" %>
+        <div class="d-flex gap-2">
+          <%= submit_tag "Approve & hand to reporter", class: "btn btn-success flex-grow-1" %>
+          <%= submit_tag "Send back to dev", formaction: send_back_task_qa_path(task), class: "btn btn-outline-danger flex-grow-1" %>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+</section>
+

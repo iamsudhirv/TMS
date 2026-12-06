@@ -1,0 +1,36 @@
+// Public pricing page (/pricing); shares the landing layout and tokens.
+.pricing-hero { padding: 4.5rem 0 2rem; h1 { font-size: clamp(2rem, 4.5vw, 3.2rem); font-weight: 800; letter-spacing: -.02em; margin: .9rem auto 1rem; max-width: 18ch; }
+  .lead { max-width: 56ch; margin: 0 auto 1.75rem; color: var(--text-muted); font-size: 1.1rem; } }
+
+.billing-switch { display: inline-flex; padding: .25rem; gap: .25rem; background: #fff; border: 1px solid var(--border-soft); border-radius: var(--radius); box-shadow: 0 1px 2px rgba(15, 12, 80, .05);
+  .billing-btn { border: 0; background: transparent; padding: .5rem 1.1rem; border-radius: var(--radius); font-weight: 600; color: var(--text-muted); cursor: pointer; display: inline-flex; align-items: center; gap: .5rem; transition: background .15s ease, color .15s ease;
+    &:hover { color: var(--brand-800); } &.is-active { background: var(--brand-600); color: #fff; } }
+  .billing-save { font-size: .7rem; font-weight: 700; padding: .1rem .5rem; border-radius: var(--radius); background: #d1fae5; color: #047857; }
+  .is-active .billing-save { background: rgba(255, 255, 255, .22); color: #fff; } }
+
+.pricing-plans { padding: 1.5rem 0 4rem; }
+.plan-grid { display: grid; gap: 1rem; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: stretch;
+  @media (max-width: 1199px) { grid-template-columns: repeat(2, minmax(0, 1fr)); } @media (max-width: 639px) { grid-template-columns: 1fr; } }
+.plan-card { position: relative; display: flex; flex-direction: column; padding: 1.6rem 1.4rem; background: #fff; border: 1px solid var(--border-soft); border-radius: var(--radius); box-shadow: 0 1px 2px rgba(15, 12, 80, .04); transition: transform .15s ease, box-shadow .15s ease;
+  &:hover { transform: translateY(-3px); box-shadow: 0 14px 32px rgba(15, 12, 80, .1); }
+  &.featured { border-color: var(--brand-500); box-shadow: 0 10px 30px rgba(79, 70, 229, .16); }
+  .plan-badge { position: absolute; top: -.7rem; left: 1.4rem; padding: .15rem .7rem; border-radius: var(--radius); background: var(--brand-600); color: #fff; font-size: .72rem; font-weight: 700; letter-spacing: .03em; }
+  .plan-name { font-size: 1.15rem; font-weight: 700; margin: 0; color: var(--brand-950); }
+  .plan-tagline { color: var(--text-muted); font-size: .9rem; min-height: 2.7em; margin: .35rem 0 1rem; }
+  .plan-price { min-height: 4.2rem; margin-bottom: 1rem; }
+  .plan-amount { display: block; font-size: 2.4rem; font-weight: 800; line-height: 1.1; color: var(--brand-950); letter-spacing: -.02em; }
+  .plan-note { display: block; font-size: .8rem; color: var(--text-muted); margin-top: .15rem; }
+  .plan-cta { width: 100%; margin-bottom: 1.25rem; }
+  .plan-limits { padding: 0 0 1rem; margin: 0 0 1rem; border-bottom: 1px dashed var(--border-soft); li { font-weight: 600; font-size: .9rem; color: var(--brand-950); margin-bottom: .3rem; } }
+  .plan-lead { font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); margin: 0 0 .6rem; }
+  .plan-features { margin: 0; li { display: flex; gap: .55rem; align-items: flex-start; font-size: .9rem; margin-bottom: .55rem; svg { flex: none; margin-top: .15rem; color: var(--brand-500); } } } }
+.plan-footnote { margin: 1.5rem 0 0; font-size: .85rem; color: var(--text-muted); }
+
+.compare-wrap { overflow-x: auto; background: #fff; border: 1px solid var(--border-soft); border-radius: var(--radius); }
+.compare-table { width: 100%; min-width: 680px; border-collapse: collapse; font-size: .92rem;
+  thead th { position: sticky; top: 0; background: #fff; padding: 1rem .75rem; text-align: center; font-size: 1rem; font-weight: 700; color: var(--brand-950); border-bottom: 1px solid var(--border-soft); &.featured { color: var(--brand-600); } }
+  tbody th[scope=row] { text-align: left; font-weight: 500; padding: .7rem 1rem; color: var(--text-body); width: 34%; }
+  td { text-align: center; padding: .7rem .75rem; border-top: 1px solid var(--border-soft); &.featured { background: rgba(99, 102, 241, .045); } }
+  tbody th[scope=row] { border-top: 1px solid var(--border-soft); }
+  .compare-group th { text-align: left; padding: 1.1rem 1rem .5rem; font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); background: #fafaff; border-top: 1px solid var(--border-soft); }
+  .compare-yes { color: var(--brand-600); display: inline-flex; } .compare-no { color: #c3c6dc; } }

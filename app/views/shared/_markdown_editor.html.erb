@@ -1,0 +1,31 @@
+<%# Jira-style editor. locals: form (builder), attribute, rows, placeholder, required, textarea_data (hash).
+    The block (optional) is rendered in a bar below the text area (mention chips, send button …). %>
+<% textarea_data = { editor_target: "input", action: "keydown->editor#shortcut" }.merge(local_assigns[:textarea_data] || {}) %>
+<div class="editor" data-controller="editor" data-editor-preview-url-value="<%= markdown_preview_path %>">
+  <div class="editor-head">
+    <div class="editor-toolbar" role="toolbar" aria-label="Formatting" data-editor-target="toolbar">
+      <button type="button" class="ed-btn" data-action="editor#wrap" data-before="**" data-after="**" data-placeholder="bold text" title="Bold (Ctrl/⌘ B)" aria-label="Bold"><strong>B</strong></button>
+      <button type="button" class="ed-btn" data-action="editor#wrap" data-before="_" data-after="_" data-placeholder="italic text" title="Italic (Ctrl/⌘ I)" aria-label="Italic"><em>I</em></button>
+      <button type="button" class="ed-btn" data-action="editor#wrap" data-before="~~" data-after="~~" data-placeholder="struck text" title="Strikethrough" aria-label="Strikethrough"><s>S</s></button>
+      <span class="ed-sep"></span>
+      <button type="button" class="ed-btn" data-action="editor#prefix" data-prefix="- " title="Bulleted list" aria-label="Bulleted list"><%= icon "list-checks", size: 15 %></button>
+      <button type="button" class="ed-btn" data-action="editor#prefix" data-numbered="true" title="Numbered list" aria-label="Numbered list">1.</button>
+      <button type="button" class="ed-btn" data-action="editor#prefix" data-prefix="> " title="Quote" aria-label="Quote">❝</button>
+      <span class="ed-sep"></span>
+      <button type="button" class="ed-btn" data-action="editor#wrap" data-before="`" data-after="`" data-placeholder="code" title="Inline code" aria-label="Inline code">&lt;/&gt;</button>
+      <button type="button" class="ed-btn" data-action="editor#codeBlock" title="Code block" aria-label="Code block">{ }</button>
+      <button type="button" class="ed-btn" data-action="editor#link" title="Link (Ctrl/⌘ K)" aria-label="Link"><%= icon "link-2", size: 15 %></button>
+      <button type="button" class="ed-btn" data-action="editor#mention" title="Mention someone" aria-label="Mention">@</button>
+    </div>
+    <div class="editor-tabs" role="tablist">
+      <button type="button" class="ed-tab active" role="tab" aria-selected="true" data-editor-target="writeTab" data-action="editor#showWrite">Write</button>
+      <button type="button" class="ed-tab" role="tab" aria-selected="false" data-editor-target="previewTab" data-action="editor#showPreview">Preview</button>
+    </div>
+  </div>
+  <div data-editor-target="write">
+    <%= form.text_area attribute, rows: local_assigns.fetch(:rows, 4), class: "editor-input", placeholder: local_assigns[:placeholder], required: local_assigns[:required], maxlength: 10_000,
+          "aria-label": local_assigns.fetch(:label, attribute.to_s.humanize), data: textarea_data %>
+  </div>
+  <div class="editor-preview markdown" data-editor-target="preview" hidden></div>
+  <%= yield if block_given? %>
+</div>

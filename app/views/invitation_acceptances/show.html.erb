@@ -1,0 +1,28 @@
+<% content_for :title, "Accept invitation" %>
+<h1>Join <%= @invitation.organization.name %></h1>
+<p class="text-muted mb-4">You've been invited as <strong><%= @invitation.role.name %></strong>. Set up your account to get started.</p>
+<% if @error %><div class="alert alert-danger py-2"><%= @error %></div><% end %>
+<%= form_with url: invitation_acceptance_path(token: params[:token]), method: :post do |form| %>
+  <div class="mb-3"><label class="form-label">Email</label><input class="form-control" value="<%= @invitation.email %>" disabled></div>
+  <% if Tenant.unscoped { User.exists?(["lower(email) = ?", @invitation.email]) } %>
+    <p class="text-muted">An account already exists for this email. Sign in with it, then return to this link to accept.</p>
+    <% if user_signed_in? %>
+      <%= form.submit "Accept invitation", class: "btn btn-primary w-100" %>
+    <% else %>
+      <%= link_to "Sign in", new_user_session_path, class: "btn btn-primary w-100" %>
+    <% end %>
+  <% else %>
+    <%= fields :user, model: @user do |u| %>
+      <div class="row g-2 mb-3">
+        <div class="col-md-6"><%= u.label :first_name, class: "form-label" %><%= u.text_field :first_name, class: "form-control", required: true %></div>
+        <div class="col-md-6"><%= u.label :last_name, class: "form-label" %><%= u.text_field :last_name, class: "form-control", required: true %></div>
+      </div>
+      <div class="mb-3"><%= u.label :username, class: "form-label" %><%= u.text_field :username, class: "form-control", required: true %></div>
+      <div class="row g-2 mb-4">
+        <div class="col-md-6"><%= u.label :password, class: "form-label" %><%= u.password_field :password, class: "form-control", required: true, minlength: 10 %></div>
+        <div class="col-md-6"><%= u.label :password_confirmation, "Confirm", class: "form-label" %><%= u.password_field :password_confirmation, class: "form-control", required: true %></div>
+      </div>
+    <% end %>
+    <%= form.submit "Create account & join", class: "btn btn-primary w-100" %>
+  <% end %>
+<% end %>

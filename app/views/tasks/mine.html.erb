@@ -1,0 +1,32 @@
+<% content_for :title, "My tasks" %>
+<% breadcrumbs ["My tasks"] %>
+<%= page_header "My tasks", subtitle: "Work assigned to you and work you created, across projects. Click a priority, hours or date to edit it right here." %>
+<ul class="nav nav-tabs mb-3">
+  <li class="nav-item"><%= link_to my_tasks_path(request.query_parameters.merge(tab: "assigned", page: nil)), class: "nav-link #{'active' if @tab == 'assigned'}" do %>Assigned to me <span class="tab-count"><%= @counts["assigned"] %></span><% end %></li>
+  <li class="nav-item"><%= link_to my_tasks_path(request.query_parameters.merge(tab: "created", page: nil)), class: "nav-link #{'active' if @tab == 'created'}" do %>Created by me <span class="tab-count"><%= @counts["created"] %></span><% end %></li>
+</ul>
+<div class="card" data-controller="bulk-select">
+  <%= form_with url: my_tasks_path, method: :get, class: "table-toolbar", data: { controller: "filters" } do %>
+    <%= hidden_field_tag :tab, @tab %>
+    <%= search_field_tag :q, params[:q], placeholder: "Search title or key", class: "form-control form-control-sm w-auto", data: { action: "input->filters#submit" } %>
+    <%= select_tag :scope, options_for_select([ [ "Open tasks", "" ], [ "All tasks", "all" ] ], params[:scope]), class: "form-select form-select-sm w-auto", data: { action: "filters#submit" } %>
+    <%= select_tag :sort, options_for_select([ [ "Newest", "number" ], [ "Due date", "due" ], [ "Priority", "priority" ] ], params[:sort]), class: "form-select form-select-sm w-auto", data: { action: "filters#submit" } %>
+  <% end %>
+  <% if @tasks.any? %>
+    <% selectable_ids = @tasks.select { |t| policy(t).assign? }.map(&:id) %>
+    <% if selectable_ids.any? %>
+      <%= form_with url: bulk_assign_tasks_path, method: :post, id: "bulk-assign-form", class: "bulk-bar", hidden: true, data: { bulk_select_target: "bar" } do %>
+        <%= hidden_field_tag :tab, @tab %>
+        <span class="fw-medium"><span data-bulk-select-target="count">0</span> selected</span>
+        <%= select_tag :user_id, options_for_select(@assignable_users.map { |u| [ u.full_name, u.id ] }), prompt: "Assign to…", required: true, class: "form-select form-select-sm w-auto", "aria-label": "Assign the selected tasks to" %>
+        <% if @can_add_to_project %><label class="form-check-label small d-flex align-items-center gap-1"><%= check_box_tag :add_to_project, "1", true, class: "form-check-input mt-0" %>Add to project if not a member</label><% end %>
+        <%= submit_tag "Assign", class: "btn btn-primary btn-sm" %>
+        <button type="button" class="btn btn-link btn-sm" data-action="bulk-select#clear">Clear</button>
+      <% end %>
+    <% end %>
+    <%= render "tasks/table", tasks: @tasks, show_project: true, editable: true, selectable_ids: selectable_ids %>
+    <%= pagination_bar @pagy %>
+  <% else %>
+    <%= render "shared/empty_state", icon: "check", title: (@tab == "created" ? "You haven't created any tasks" : "Nothing assigned to you"), body: (@tab == "created" ? "Tasks you create (as reporter) will show up here." : "Tasks assigned to you will show up here.") %>
+  <% end %>
+</div>

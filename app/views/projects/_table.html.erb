@@ -1,0 +1,16 @@
+<div class="table-responsive"><table class="table table-hover data-table">
+  <thead><tr><th>Project</th><th>Manager</th><th>Status</th><th>Priority</th><th>Due</th><th class="col-tickets">Tickets</th></tr></thead>
+  <tbody>
+    <% @projects.each do |p| %>
+      <tr>
+        <td><%= link_to p.name, project_path(p), class: "fw-medium link-plain" %> <span class="text-muted small"><%= p.code %></span>
+          <div class="small text-muted"><%= p.project_category&.name %> <%= p.project_tags.map { |t| "##{t.name}" }.join(" ") %></div></td>
+        <td><div class="d-flex align-items-center gap-2"><%= avatar p.project_manager, size: "sm" %><%= p.project_manager.full_name %></div></td>
+        <td><%= project_status_badge p.status %></td>
+        <td><%= priority_badge p.priority %></td>
+        <td class="<%= 'text-danger' if p.overdue? %>"><%= format_org_date p.due_date %></td>
+        <td><%= render "projects/tickets", project: p, tickets: @tickets.fetch(p.id), statuses: @task_statuses %></td>
+      </tr>
+    <% end %>
+  </tbody>
+</table></div>

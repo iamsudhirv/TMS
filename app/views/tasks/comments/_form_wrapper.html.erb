@@ -1,0 +1,1 @@
+<div id="comment_form" class="mt-3"><%= render "tasks/comments/form", task: task, comment: local_assigns[:comment] || Comment.new, chips: mention_candidates(task) %></div>

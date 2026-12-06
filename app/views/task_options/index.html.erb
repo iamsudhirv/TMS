@@ -1,0 +1,142 @@
+<% content_for :title, "Task settings" %>
+<% breadcrumbs ["Organization", organization_path], ["Task settings"] %>
+<% editable = policy(:task_option).manage? %>
+<% tabs = [ [ "statuses", "Statuses", "git-branch", @statuses.size ], [ "categories", "Categories", "layers", @categories.size ], [ "labels", "Labels", "tag", @labels.size ] ] %>
+<%= page_header "Task settings", subtitle: "Shape how work flows in #{current_organization.name}: statuses, categories and labels are shared by every project." do %>
+  <span class="small text-muted" data-sortable-status aria-live="polite"></span>
+<% end %>
+<% unless editable %><div class="alert alert-info py-2">You can view these settings. Ask a Project Manager or admin to change them.</div><% end %>
+
+<ul class="nav settings-tabs" role="tablist">
+  <% tabs.each do |key, label, ic, count| %>
+    <li class="nav-item" role="presentation">
+      <button class="nav-link <%= 'active' if @tab == key %>" data-bs-toggle="tab" data-bs-target="#pane-<%= key %>" type="button" role="tab" aria-selected="<%= @tab == key %>">
+        <%= icon ic, size: 16 %><%= label %> <span class="tab-count"><%= count %></span>
+      </button>
+    </li>
+  <% end %>
+</ul>
+
+<div class="tab-content">
+  <%# ---------------- Statuses ---------------- %>
+  <div class="tab-pane fade <%= 'show active' if @tab == 'statuses' %>" id="pane-statuses" role="tabpanel">
+    <div class="row g-3">
+      <div class="col-xl-8">
+        <div class="card card-flat"><div class="card-header d-flex justify-content-between align-items-center">
+          <span>Workflow <span class="text-muted fw-normal small">· in the order they appear on the board</span></span>
+          <% if editable %><span class="small text-muted"><%= icon "ellipsis-vertical", size: 14 %>Drag to reorder</span><% end %></div>
+          <div class="option-list" data-controller="sortable" data-sortable-url-value="<%= reorder_task_statuses_path %>">
+            <% @statuses.each_with_index do |status, index| %>
+              <% used = @counts["statuses"].fetch(status.id, 0) %>
+              <div class="option-item" data-sortable-target="item" data-id="<%= status.id %>" data-controller="inline-edit">
+                <div class="option-view" data-inline-edit-target="view">
+                  <% if editable %><span class="drag-handle" title="Drag to reorder" aria-hidden="true"><%= icon "ellipsis-vertical", size: 16 %></span><% end %>
+                  <span class="option-order" data-order><%= index + 1 %></span>
+                  <span class="chip chip-<%= status.color %>"><%= status.name %></span>
+                  <span class="badge-soft badge-soft-<%= { 'todo' => 'muted', 'in_progress' => 'info', 'done' => 'success' }[status.category] %>"><%= TaskStatus::CATEGORY_LABELS[status.category] %></span>
+                  <% if index.zero? %><span class="badge-soft">Default for new tasks</span><% end %>
+                  <span class="option-meta"><%= pluralize(used, "task") %></span>
+                  <% if editable %>
+                    <span class="option-actions">
+                      <button type="button" class="btn btn-sm btn-icon btn-light-brand" data-action="sortable#up" aria-label="Move <%= status.name %> up" <%= 'disabled' if index.zero? %>><%= icon "chevron-down", size: 14, class: "flip-up" %></button>
+                      <button type="button" class="btn btn-sm btn-icon btn-light-brand" data-action="sortable#down" aria-label="Move <%= status.name %> down" <%= 'disabled' if index == @statuses.size - 1 %>><%= icon "chevron-down", size: 14 %></button>
+                      <button type="button" class="btn btn-sm btn-light" data-action="inline-edit#edit">Edit</button>
+                      <% if used.zero? && @statuses.size > 1 %>
+                        <%= button_to "Delete", destroy_task_option_path("statuses", status), method: :delete, class: "btn btn-sm btn-outline-danger", form: { class: "m-0", data: { turbo_confirm: "Delete the “#{status.name}” status?" } } %>
+                      <% else %>
+                        <span class="d-inline-block" tabindex="0" title="<%= used.positive? ? "#{pluralize(used, 'task')} use this status. Move them first." : 'A workflow needs at least one status.' %>"><button type="button" class="btn btn-sm btn-outline-danger" disabled>Delete</button></span>
+                      <% end %>
+                    </span>
+                  <% end %>
+                </div>
+                <% if editable %>
+                  <%= form_with scope: :task_option, url: update_task_option_path("statuses", status), method: :patch, html: { hidden: true }, class: "option-edit", data: { inline_edit_target: "form" } do |f| %>
+                    <div class="row g-2 align-items-end">
+                      <div class="col-md-4"><label class="form-label small">Name</label><%= f.text_field :name, value: status.name, class: "form-control", required: true, maxlength: 40, data: { inline_edit_target: "input", action: "keydown->inline-edit#keydown" } %></div>
+                      <div class="col-md-3"><label class="form-label small">Category</label><%= f.select :category, TaskStatus::CATEGORIES.map { |c| [ TaskStatus::CATEGORY_LABELS[c], c ] }, { selected: status.category }, class: "form-select" %></div>
+                      <div class="col-md-5"><label class="form-label small">Colour</label><%= render "task_options/color_picker", selected: status.color, uid: "status_#{status.id}" %></div>
+                    </div>
+                    <div class="mt-2 d-flex gap-2"><%= f.submit "Save", class: "btn btn-primary btn-sm" %><button type="button" class="btn btn-light btn-sm" data-action="inline-edit#cancel">Cancel</button></div>
+                  <% end %>
+                <% end %>
+              </div>
+            <% end %>
+          </div>
+        </div>
+      </div>
+      <div class="col-xl-4">
+        <% if editable %>
+          <div class="card card-flat mb-3"><div class="card-header">Add a status</div><div class="card-body">
+            <%= form_with scope: :task_option, url: task_option_kind_path("statuses"), data: { controller: "swatch-preview", swatch_preview_fallback_value: "New status" } do |f| %>
+              <div class="mb-3"><label class="form-label" for="new_status_name">Name</label><%= f.text_field :name, id: "new_status_name", class: "form-control", required: true, maxlength: 40, placeholder: "e.g. QA", data: { swatch_preview_target: "name", action: "input->swatch-preview#update" } %></div>
+              <div class="mb-3"><label class="form-label" for="new_status_category">Counts as</label><%= f.select :category, TaskStatus::CATEGORIES.map { |c| [ TaskStatus::CATEGORY_LABELS[c], c ] }, {}, id: "new_status_category", class: "form-select" %></div>
+              <div class="mb-3"><label class="form-label">Colour</label><%= render "task_options/color_picker", selected: "indigo", uid: "new_status" %></div>
+              <div class="d-flex align-items-center justify-content-between"><span class="chip chip-indigo" data-swatch-preview-target="chip">New status</span><%= f.submit "Add status", class: "btn btn-primary" %></div>
+            <% end %>
+          </div></div>
+        <% end %>
+        <div class="card card-flat"><div class="card-header">How statuses work</div><div class="card-body small text-muted">
+          <p><strong class="text-body">To do</strong> — work not started. <strong class="text-body">In progress</strong> — being worked on or reviewed. <strong class="text-body">Done</strong> — finished.</p>
+          <p class="mb-0">Tasks in a “Done” status count as complete everywhere: progress, reports, burn-down and overdue alerts. The first status is used for new tasks.</p>
+        </div></div>
+      </div>
+    </div>
+  </div>
+
+  <%# ---------------- Categories & labels ---------------- %>
+  <% { "categories" => [ "Category", "categories", @categories, "A broad type of work (Development, Design, Support…). Each task has at most one.", "task" ],
+       "labels" => [ "Label", "labels", @labels, "Flexible tags for filtering (frontend, urgent, client-request…). A task can have many.", "task" ] }.each do |kind, (singular, plural, records, hint, _)| %>
+    <div class="tab-pane fade <%= 'show active' if @tab == kind %>" id="pane-<%= kind %>" role="tabpanel">
+      <div class="row g-3">
+        <div class="col-xl-8">
+          <div class="card card-flat" data-controller="list-filter">
+            <div class="card-header d-flex justify-content-between align-items-center gap-2 flex-wrap"><span><%= plural.humanize %> <span class="text-muted fw-normal small">· <%= hint %></span></span>
+              <% if records.size > 5 %><input type="search" class="form-control w-auto" placeholder="Filter <%= plural %>" aria-label="Filter <%= plural %>" data-list-filter-target="input" data-action="input->list-filter#filter"><% end %></div>
+            <% if records.any? %>
+              <div class="option-list">
+                <% records.each do |record| %>
+                  <% used = @counts[kind].fetch(record.id, 0) %>
+                  <div class="option-item" data-list-filter-target="item" data-name="<%= record.name %>" data-controller="inline-edit">
+                    <div class="option-view" data-inline-edit-target="view">
+                      <span class="chip chip-<%= record.color %>"><%= record.name %></span>
+                      <span class="option-meta"><%= pluralize(used, "task") %></span>
+                      <% if editable %>
+                        <span class="option-actions">
+                          <button type="button" class="btn btn-sm btn-light" data-action="inline-edit#edit">Edit</button>
+                          <%= button_to "Delete", destroy_task_option_path(kind, record), method: :delete, class: "btn btn-sm btn-outline-danger", form: { class: "m-0", data: { turbo_confirm: "Delete the #{singular.downcase} “#{record.name}”?#{used.positive? ? " It is used on #{pluralize(used, 'task')} and will be removed from them." : ''}" } } %>
+                        </span>
+                      <% end %>
+                    </div>
+                    <% if editable %>
+                      <%= form_with scope: :task_option, url: update_task_option_path(kind, record), method: :patch, html: { hidden: true }, class: "option-edit", data: { inline_edit_target: "form" } do |f| %>
+                        <div class="row g-2 align-items-end">
+                          <div class="col-md-5"><label class="form-label small">Name</label><%= f.text_field :name, value: record.name, class: "form-control", required: true, maxlength: 40, data: { inline_edit_target: "input", action: "keydown->inline-edit#keydown" } %></div>
+                          <div class="col-md-7"><label class="form-label small">Colour</label><%= render "task_options/color_picker", selected: record.color, uid: "#{kind}_#{record.id}" %></div>
+                        </div>
+                        <div class="mt-2 d-flex gap-2"><%= f.submit "Save", class: "btn btn-primary btn-sm" %><button type="button" class="btn btn-light btn-sm" data-action="inline-edit#cancel">Cancel</button></div>
+                      <% end %>
+                    <% end %>
+                  </div>
+                <% end %>
+              </div>
+              <div class="card-body text-muted small" data-list-filter-target="empty" hidden>Nothing matches your filter.</div>
+            <% else %>
+              <%= render "shared/empty_state", icon: (kind == "labels" ? "tag" : "layers"), title: "No #{plural} yet", body: editable ? "Add your first #{singular.downcase} using the form." : "Nobody has added any #{plural} yet." %>
+            <% end %>
+          </div>
+        </div>
+        <div class="col-xl-4">
+          <% if editable %>
+            <div class="card card-flat"><div class="card-header">Add a <%= singular.downcase %></div><div class="card-body">
+              <%= form_with scope: :task_option, url: task_option_kind_path(kind), data: { controller: "swatch-preview", swatch_preview_fallback_value: "New #{singular.downcase}" } do |f| %>
+                <div class="mb-3"><label class="form-label" for="new_<%= kind %>_name">Name</label><%= f.text_field :name, id: "new_#{kind}_name", class: "form-control", required: true, maxlength: 40, placeholder: (kind == "labels" ? "e.g. frontend" : "e.g. Development"), data: { swatch_preview_target: "name", action: "input->swatch-preview#update" } %></div>
+                <div class="mb-3"><label class="form-label">Colour</label><%= render "task_options/color_picker", selected: (kind == "labels" ? "sky" : "indigo"), uid: "new_#{kind}" %></div>
+                <div class="d-flex align-items-center justify-content-between"><span class="chip chip-indigo" data-swatch-preview-target="chip">New <%= singular.downcase %></span><%= f.submit "Add #{singular.downcase}", class: "btn btn-primary" %></div>
+              <% end %>
+            </div></div>
+          <% end %>
+        </div>
+      </div>
+    </div>
+  <% end %>
+</div>

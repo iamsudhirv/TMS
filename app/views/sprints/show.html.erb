@@ -1,0 +1,102 @@
+<% fmt = ->(h) { h.nil? ? "—" : "#{h.round(2).to_s.delete_suffix('.0')}h" } %>
+<% content_for :title, @sprint.name %>
+<% breadcrumbs ["Projects", projects_path], [@project.name, project_path(@project)], ["Sprints", project_sprints_path(@project)], [@sprint.name] %>
+<%= page_header @sprint.name, subtitle: "#{short_date @sprint.start_date} → #{short_date @sprint.end_date} · #{pluralize(@sprint.days, 'day')}#{" · #{@sprint.days_left} left" if @sprint.active?}" do %>
+  <span class="chip chip-<%= { 'active' => 'emerald', 'planned' => 'sky', 'completed' => 'slate' }[@sprint.state] %>"><%= @sprint.state.humanize %></span>
+  <%= button_to start_sprint_path(@sprint), method: :patch, class: "btn btn-success", form: { class: "d-inline m-0" } do %><%= icon "play", size: 15 %>Start sprint<% end if policy(@sprint).start? %>
+  <%= link_to edit_sprint_path(@sprint), class: "btn btn-outline-secondary" do %><%= icon "pencil", size: 15 %>Edit<% end if policy(@sprint).update? %>
+  <%= button_to sprint_path(@sprint), method: :delete, class: "btn btn-outline-danger", form: { class: "d-inline m-0", data: { turbo_confirm: "Delete #{@sprint.name}? Its tasks go back to the backlog." } } do %><%= icon "trash-2", size: 15 %>Delete<% end if policy(@sprint).destroy? %>
+<% end %>
+
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card mb-3"><div class="card-body">
+      <%= progress_bar @progress[:percent] %>
+      <div class="epic-meta mt-2"><span><%= @progress[:done] %> of <%= pluralize(@progress[:total], "task") %> done</span></div>
+      <% if @sprint.goal.present? %><div class="mt-3"><strong>Goal:</strong> <%= @sprint.goal %></div><% end %>
+    </div></div>
+
+    <% if @progress[:total].positive? && !@sprint.planned? %>
+      <div class="mb-3"><%= render "reports/chart", title: "Burndown · remaining tasks", type: "line", labels: @burndown[:labels],
+        datasets: [ { label: "Ideal", data: @burndown[:ideal] }, { label: "Remaining", data: @burndown[:actual] } ] %></div>
+    <% end %>
+
+    <div class="card mb-3">
+      <div class="card-header">Tasks in this sprint</div>
+      <% if @tasks.any? %>
+        <div class="table-responsive"><table class="table table-hover data-table mb-0">
+          <thead><tr><th>Key</th><th>Title</th><th>Status</th><th>Assignees</th><th>Due</th><th></th></tr></thead>
+          <tbody>
+            <% @tasks.each do |task| %>
+              <tr>
+                <td class="text-nowrap"><%= link_to task.key, task_path(task) %></td>
+                <td><%= link_to task.title, task_path(task) %><% if task.epic %> <span class="chip chip-<%= task.epic.color %>"><%= task.epic.name.truncate(18) %></span><% end %></td>
+                <td><span class="chip chip-<%= task.task_status.color %>"><%= task.task_status.name %></span></td>
+                <td><div class="avatar-stack"><% task.assignees.first(3).each do |u| %><%= avatar u, size: "sm" %><% end %></div></td>
+                <td class="<%= 'text-danger' if task.overdue? %>"><%= task.due_date ? format_org_date(task.due_date) : "—" %></td>
+                <td class="text-end"><% if task.parent_id.nil? && policy(@sprint).manage_tasks? %><%= button_to icon("x", size: 14), remove_task_sprint_path(@sprint, task_id: task.id), method: :delete, class: "btn btn-sm btn-icon btn-light-brand", form: { class: "m-0" }, "aria-label": "Move #{task.key} back to the backlog" %><% end %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table></div>
+        <%= pagination_bar @pagy %>
+      <% else %>
+        <%= render "shared/empty_state", icon: "list-checks", title: "No tasks in this sprint yet", body: "Pick work from the backlog below." %>
+      <% end %>
+    </div>
+
+    <% if @backlog %>
+      <div class="card">
+        <div class="card-header">Backlog <span class="tab-count"><%= @backlog.size %></span></div>
+        <% if @backlog.any? %>
+          <%= form_with url: add_tasks_sprint_path(@sprint), method: :post, class: "m-0" do %>
+            <ul class="list-group list-group-flush sprint-backlog">
+              <% @backlog.each do |task| %>
+                <li class="list-group-item"><label class="d-flex gap-2 align-items-center mb-0">
+                  <%= check_box_tag "task_ids[]", task.id, false, id: "task_ids_#{task.id}", class: "form-check-input mt-0" %>
+                  <span class="task-key"><%= task.key %></span><span class="flex-grow-1"><%= task.title %></span>
+                  <% if task.hours_required %><span class="text-muted small"><%= format_hours task.hours_required %></span><% end %>
+                </label></li>
+              <% end %>
+            </ul>
+            <div class="card-footer"><%= submit_tag "Add selected to #{@sprint.name}", class: "btn btn-primary" %></div>
+          <% end %>
+        <% else %>
+          <%= render "shared/empty_state", icon: "check", title: "Backlog is empty", body: "Every open top-level task is already in a sprint." %>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+
+  <aside class="col-lg-4">
+    <div class="card mb-3"><div class="card-header">Effort · Development &amp; QA</div><div class="card-body">
+      <table class="table table-sm effort-table mb-2">
+        <tbody>
+          <tr><th scope="row">Tickets</th><td><%= @effort[:tickets] %></td></tr>
+          <tr><th scope="row">Estimated</th><td><%= fmt.call @effort[:estimate_hours] %></td></tr>
+          <tr><th scope="row">Development</th><td><%= fmt.call @effort[:dev_hours] %></td></tr>
+          <tr><th scope="row">QA</th><td><%= fmt.call @effort[:qa_hours] %></td></tr>
+          <tr><th scope="row">Verification</th><td><%= fmt.call @effort[:verify_hours] %></td></tr>
+          <% actual = @effort[:dev_hours] + @effort[:qa_hours] %>
+          <tr><th scope="row">Actual (dev + QA)</th><td><strong><%= fmt.call actual %></strong></td></tr>
+          <tr><th scope="row">Variance</th><td class="<%= 'text-danger' if actual > @effort[:estimate_hours] %>"><strong><%= actual > @effort[:estimate_hours] ? "+" : "" %><%= fmt.call(actual - @effort[:estimate_hours]) %></strong></td></tr>
+        </tbody>
+      </table>
+      <% if @effort[:over_estimate].any? %>
+        <div class="small text-muted mb-1">Over their estimate</div>
+        <ul class="list-unstyled small mb-2"><% @effort[:over_estimate].first(5).each do |o| %><li><%= link_to o.task.key, task_path(o.task, anchor: "effort") %> <span class="text-danger">+<%= fmt.call o.variance_hours %></span></li><% end %></ul>
+      <% end %>
+      <%= link_to "Full effort report", project_effort_path(@project, sprint_id: @sprint.id), class: "small" %>
+    </div></div>
+
+    <% if policy(@sprint).complete? %>
+      <div class="card"><div class="card-header">Complete sprint</div><div class="card-body">
+        <%= form_with url: complete_sprint_path(@sprint), method: :patch, class: "m-0" do %>
+          <label class="form-label" for="move_to">Unfinished tasks go to</label>
+          <%= select_tag :move_to, options_for_select([ [ "Backlog", "backlog" ] ] + @other_sprints.map { |s| [ s.name, s.id ] }), class: "form-select mb-2" %>
+          <%= submit_tag "Complete sprint", class: "btn btn-primary w-100", data: { turbo_confirm: "Complete #{@sprint.name}?" } %>
+        <% end %>
+      </div></div>
+    <% end %>
+  </aside>
+</div>

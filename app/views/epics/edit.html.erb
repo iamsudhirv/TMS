@@ -1,0 +1,4 @@
+<% content_for :title, "Edit #{epic_label.downcase}" %>
+<% breadcrumbs ["Projects", projects_path], [@project.name, project_path(@project)], [epics_label, project_epics_path(@project)], [@epic.name, epic_path(@epic)], ["Edit"] %>
+<%= page_header "Edit #{epic_label.downcase}", subtitle: @epic.name %>
+<%= render "form", epic: @epic, project: @project, url: epic_path(@epic) %>

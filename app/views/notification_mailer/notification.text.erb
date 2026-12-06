@@ -1,0 +1,9 @@
+Hi <%= @notification.recipient.first_name %>,
+
+<%= @text %>
+<% if @notification.data["excerpt"].present? %>
+"<%= @notification.data["excerpt"] %>"
+<% end %>
+Open <%= @task.key %>: <%= @url %>
+
+You can change which emails you receive in your Tasku preferences.

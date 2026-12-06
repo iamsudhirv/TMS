@@ -1,0 +1,63 @@
+<% g = @gantt %>
+<% content_for :title, "#{@project.name} Gantt" %>
+<%= render "projects/header", project: @project, current: :gantt %>
+<div class="card card-flat">
+  <div class="table-toolbar">
+    <% Gantt::Layout::SCALES.keys.each do |scale| %>
+      <%= link_to scale.humanize, project_gantt_path(@project, request.query_parameters.merge(scale: scale)), class: "btn btn-sm #{@scale == scale ? 'btn-primary' : 'btn-outline-secondary'}" %>
+    <% end %>
+    <%= form_with url: project_gantt_path(@project), method: :get, class: "d-flex gap-2 m-0", data: { controller: "filters" } do %>
+      <%= hidden_field_tag :scale, @scale %>
+      <% if @epics.any? %>
+        <%= select_tag :epic, options_for_select([ [ "Any #{epic_label.downcase}", "" ], [ "No #{epic_label.downcase}", "none" ] ] + @epics.map { |e| [ e.name, e.id ] }, params[:epic]), class: "form-select form-select-sm w-auto", "aria-label": epic_label, data: { action: "filters#submit" } %>
+        <%= select_tag :by, options_for_select([ [ "Colour by status", "" ], [ "Group & colour by #{epic_label.downcase}", "epic" ] ], params[:by]), class: "form-select form-select-sm w-auto", "aria-label": "Colour", data: { action: "filters#submit" } %>
+      <% end %>
+    <% end %>
+    <span class="text-muted small ms-auto">Bars show start → due date; fill shows progress. Arrows point from a blocking task to the task it blocks.</span>
+  </div>
+  <% if g.bars.any? %>
+    <div class="gantt-board">
+      <div class="gantt-labels" aria-label="Tasks">
+        <div class="gantt-label-head"></div>
+        <% g.bars.each_with_index do |bar, i| %>
+          <div class="gantt-label-row <%= 'alt' if i.odd? %>"><%= link_to task_path(bar.task), title: "#{bar.task.key} #{bar.task.title}" do %><span class="task-key"><%= bar.task.key %></span> <%= bar.task.title %><% end %><% if bar.task.epic %> <span class="chip chip-<%= bar.task.epic.color %> gantt-epic"><%= bar.task.epic.name.truncate(18) %></span><% end %></div>
+        <% end %>
+      </div>
+      <div class="gantt-scroll">
+        <svg class="gantt gantt-min-<%= g.min_width_class %>" width="100%" height="<%= g.height %>" role="img" aria-label="Project timeline">
+          <defs><marker id="gantt-arrow" markerWidth="6" markerHeight="6" refX="3" refY="5" orient="auto"><path d="M0 0 L3 6 L6 0 z" class="gantt-arrowhead"/></marker></defs>
+          <% g.bars.each_with_index do |bar, i| %>
+            <rect class="gantt-row <%= 'alt' if i.odd? %>" x="0" y="<%= bar.y %>" width="100%" height="<%= Gantt::Layout::ROW_HEIGHT %>"/>
+          <% end %>
+          <% g.weeks.each do |w| %>
+            <line class="gantt-grid" x1="<%= w[:x_pct] %>%" x2="<%= w[:x_pct] %>%" y1="26" y2="<%= g.height %>"/>
+            <text class="gantt-week" x="<%= w[:x_pct] %>%" dx="3" y="38"><%= w[:label] %></text>
+          <% end %>
+          <% g.months.each do |m| %><text class="gantt-month" x="<%= m[:x_pct] %>%" dx="3" y="16"><%= m[:label] %></text><% end %>
+          <% if g.today_pct %><line class="gantt-today" x1="<%= g.today_pct %>%" x2="<%= g.today_pct %>%" y1="0" y2="<%= g.height %>"/><% end %>
+          <% g.bars.each do |bar| %>
+            <% task = bar.task %>
+            <a href="<%= task_path(task) %>">
+              <rect class="gantt-bar <%= task.task_status.category %> <%= 'overdue' if task.overdue? %> <%= "epic-#{task.epic.color}" if @by_epic && task.epic %>" x="<%= bar.x_pct %>%" y="<%= bar.y + 7 %>" width="<%= bar.width_pct %>%" height="20" rx="5">
+                <title><%= task.key %> · <%= task.title %> · <%= bar.start_on %> → <%= bar.end_on %> · <%= task.progress %>% complete<%= " · #{epic_label}: #{task.epic.name}" if task.epic %></title>
+              </rect>
+              <% if bar.progress_pct.positive? %><rect class="gantt-progress" x="<%= bar.x_pct %>%" y="<%= bar.y + 7 %>" width="<%= bar.progress_pct %>%" height="20" rx="5"/><% end %>
+            </a>
+          <% end %>
+          <% g.links.each do |l| %>
+            <line class="gantt-link" x1="<%= l[:from_x_pct] %>%" x2="<%= l[:to_x_pct] %>%" y1="<%= l[:from_y] %>" y2="<%= l[:from_y] %>"><title><%= l[:from] %> blocks <%= l[:to] %></title></line>
+            <line class="gantt-link" x1="<%= l[:to_x_pct] %>%" x2="<%= l[:to_x_pct] %>%" y1="<%= l[:from_y] %>" y2="<%= l[:to_y] %>" marker-end="url(#gantt-arrow)"/>
+          <% end %>
+        </svg>
+      </div>
+    </div>
+  <% else %>
+    <%= render "shared/empty_state", icon: "gantt-chart", title: "Nothing scheduled", body: "Give tasks a start or due date to see them on the timeline." %>
+  <% end %>
+  <%= pagination_bar @pagy %>
+  <% if g.unscheduled.any? %>
+    <div class="card-body border-top"><div class="small text-muted mb-1">Unscheduled (<%= g.unscheduled.size %>)</div>
+      <% g.unscheduled.first(20).each do |t| %><%= link_to "#{t.key} #{t.title.truncate(30)}", task_path(t), class: "chip chip-slate text-decoration-none me-1 mb-1" %><% end %>
+    </div>
+  <% end %>
+</div>

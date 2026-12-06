@@ -1,0 +1,84 @@
+<% e = @effort %>
+<% fmt = ->(h) { "#{h.round(2).to_s.delete_suffix('.0')}h" } %>
+<% content_for :title, "#{@project&.name || 'Organization'} effort report" %>
+<% if @project %>
+  <%= render "projects/header", project: @project, current: :reports %>
+<% else %>
+  <% breadcrumbs ["Reports", report_path], ["Effort"] %>
+  <%= page_header "Effort report", subtitle: "Development and QA effort on the same tickets · #{@scope_note}" %>
+<% end %>
+
+<div class="card mb-3"><div class="card-body">
+  <%= form_with url: (@project ? project_effort_path(@project) : effort_report_path), method: :get, class: "row g-2 align-items-end" do %>
+    <div class="col-6 col-md-3"><%= label_tag :from, "From", class: "form-label" %><%= date_field_tag :from, @from, class: "form-control" %></div>
+    <div class="col-6 col-md-3"><%= label_tag :to, "To", class: "form-label" %><%= date_field_tag :to, @to, class: "form-control" %></div>
+    <div class="col-12 col-md-auto"><%= submit_tag "Apply", class: "btn btn-primary" %></div>
+    <div class="col-12 col-md d-flex gap-1 flex-wrap justify-content-md-end">
+      <% EffortReportsController::PRESETS.each do |days, label| %>
+        <%= link_to label, (@project ? project_effort_path(@project, from: Date.current - (days.to_i - 1), to: Date.current) : effort_report_path(from: Date.current - (days.to_i - 1), to: Date.current)), class: "btn btn-sm btn-outline-secondary" %>
+      <% end %>
+    </div>
+  <% end %>
+  <% if @project && @sprints&.any? %>
+    <div class="mt-3 d-flex flex-wrap gap-1 align-items-center"><span class="small text-muted me-1">Sprint:</span>
+      <% @sprints.each do |s| %><%= link_to s.name, project_effort_path(@project, sprint_id: s.id), class: "btn btn-sm #{@sprint == s ? 'btn-primary' : 'btn-outline-secondary'}" %><% end %></div>
+  <% end %>
+  <% if @sprint %><div class="form-text mt-2">Showing every ticket in <strong><%= @sprint.name %></strong> (<%= short_date @sprint.start_date %> → <%= short_date @sprint.end_date %>) with all effort logged on them.</div>
+  <% else %><div class="form-text mt-2">Tickets in this period are the ones with time logged in it. Pick a sprint above to see that sprint's tickets.</div><% end %>
+</div></div>
+
+<div class="row g-3 mb-3">
+  <% [ [ "Tickets worked", e[:tickets], "list-checks" ], [ "Estimated (dev + QA)", fmt.call(e[:estimate_hours]), "target" ], [ "Development", fmt.call(e[:dev_hours]), "star" ],
+       [ "QA", fmt.call(e[:qa_hours]), "shield-check" ], [ "Verification", fmt.call(e[:verify_hours]), "user-check" ], [ "Total effort", fmt.call(e[:dev_hours] + e[:qa_hours] + e[:verify_hours]), "timer" ], [ "Over estimate", e[:over_estimate].size, "triangle-alert" ] ].each do |label, value, ic| %>
+    <div class="col-6 col-lg-2 col-xl"><div class="card stat-tile"><div class="stat-icon"><%= icon ic %></div><div><div class="stat-value"><%= value %></div><div class="stat-label"><%= label %></div></div></div></div>
+  <% end %>
+</div>
+
+<% top = e[:by_user].first(10) %>
+<div class="row g-3 mb-3" id="effort-charts">
+  <div class="col-lg-6"><%= render "reports/chart", title: "Hours by person · top #{top.size}", type: "bar", horizontal: true, stacked: true, labels: top.map(&:label),
+        datasets: [ { label: "Development", data: top.map(&:dev_hours), colorIndex: 1 }, { label: "QA", data: top.map(&:qa_hours), colorIndex: 3 }, { label: "Verification", data: top.map(&:verify_hours), colorIndex: 4 } ] %></div>
+  <div class="col-lg-6"><%= render "reports/chart", title: "Hours per day", type: "bar", stacked: true, labels: e[:daily][:labels],
+        datasets: [ { label: "Development", data: e[:daily][:dev], colorIndex: 1 }, { label: "QA", data: e[:daily][:qa], colorIndex: 3 }, { label: "Verification", data: e[:daily][:verify], colorIndex: 4 } ] %></div>
+</div>
+
+<% if @performance %><%= render "effort_reports/performance", performance: @performance %><% end %>
+
+<div class="row g-3">
+  <div class="col-lg-6" id="by-employee"><div class="card card-flat"><div class="card-header">By employee <span class="small text-muted">· every member<%= " of #{@project.name}" if @project %></span></div>
+    <% if e[:by_user].any? %>
+      <div class="table-responsive"><table class="table data-table mb-0">
+        <thead><tr><th>Person</th><th class="text-end">Development</th><th class="text-end">QA</th><th class="text-end">Verification</th><th class="text-end">Total</th></tr></thead>
+        <tbody><% e[:by_user].each do |row| %><tr><td><%= row.label %></td><td class="text-end"><%= fmt.call row.dev_hours %></td><td class="text-end"><%= fmt.call row.qa_hours %></td><td class="text-end"><%= fmt.call row.verify_hours %></td><td class="text-end"><strong><%= fmt.call row.total_hours %></strong></td></tr><% end %></tbody>
+      </table></div>
+      <% if (e[:dev_hours] + e[:qa_hours] + e[:verify_hours]).zero? %><p class="text-muted small p-3 mb-0">No time logged in this period.</p><% end %>
+    <% else %><%= render "shared/empty_state", icon: "timer", title: "No time logged in this period" %><% end %>
+  </div></div>
+
+  <% unless @project %>
+    <div class="col-lg-6"><div class="card card-flat"><div class="card-header">By project (team)</div>
+      <% if e[:by_project].any? %>
+        <div class="table-responsive"><table class="table data-table mb-0">
+          <thead><tr><th>Project</th><th class="text-end">Development</th><th class="text-end">QA</th><th class="text-end">Verification</th><th class="text-end">Total</th></tr></thead>
+          <tbody><% e[:by_project].each do |row| %><tr><td><%= row.label %></td><td class="text-end"><%= fmt.call row.dev_hours %></td><td class="text-end"><%= fmt.call row.qa_hours %></td><td class="text-end"><%= fmt.call row.verify_hours %></td><td class="text-end"><strong><%= fmt.call row.total_hours %></strong></td></tr><% end %></tbody>
+        </table></div>
+      <% else %><%= render "shared/empty_state", icon: "folder-kanban", title: "Nothing to show yet" %><% end %>
+    </div></div>
+  <% end %>
+
+  <div class="col-12"><div class="card card-flat"><div class="card-header d-flex justify-content-between">Variance · tickets over their estimate
+      <span class="small text-muted"><%= e[:without_estimate] %> ticket<%= "s" if e[:without_estimate] != 1 %> without an estimate</span></div>
+    <% if e[:over_estimate].any? %>
+      <div class="table-responsive"><table class="table table-hover data-table mb-0">
+        <thead><tr><th>Ticket</th><th class="text-end">Estimated</th><th class="text-end">Dev</th><th class="text-end">QA</th><th class="text-end">Actual</th><th class="text-end">Variance</th></tr></thead>
+        <tbody>
+          <% e[:over_estimate].each do |o| %>
+            <tr><td><%= link_to "#{o.task.key} #{o.task.title.truncate(50)}", task_path(o.task, anchor: "effort") %></td>
+              <td class="text-end"><%= fmt.call o.estimate_hours %></td><td class="text-end"><%= fmt.call o.dev_hours %></td><td class="text-end"><%= fmt.call o.qa_hours %></td>
+              <td class="text-end"><%= fmt.call o.actual_hours %></td><td class="text-end text-danger fw-semibold">+<%= fmt.call o.variance_hours %></td></tr>
+          <% end %>
+        </tbody>
+      </table></div>
+    <% else %><%= render "shared/empty_state", icon: "check", title: "No ticket went over its estimate" %><% end %>
+  </div></div>
+</div>

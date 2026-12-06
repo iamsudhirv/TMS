@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en" data-font="<%= ui_font_key %>" data-size="<%= ui_font_size %>" data-weight="<%= ui_font_weight %>">
+  <head>
+    <title><%= [content_for(:title), current_organization&.name, "Tasku"].compact_blank.uniq.join(" · ") %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <%= yield :head %>
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <link rel="icon" href="/favicon.ico" sizes="48x48">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <meta name="theme-color" content="#4f46e5">
+    <%= render "layouts/fonts", font: ui_font_key, all: controller_name.in?(%w[preferences custom_fonts]) %>
+    <%= stylesheet_link_tag "application", "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags %>
+  </head>
+  <body>
+    <div class="app-shell" data-controller="sidebar" data-sidebar-target="root" data-sidebar-collapsed-class="sidebar-collapsed" data-sidebar-open-class="sidebar-open">
+      <%= render "layouts/sidebar" %>
+      <div class="main-area">
+        <%= render "layouts/topbar" %>
+        <div class="loading-bar" aria-hidden="true"></div>
+        <main class="page" id="main">
+          <%= yield :breadcrumbs %>
+          <%= yield %>
+        </main>
+        <footer class="app-footer">
+          <span>&copy; <%= Date.current.year %> Tasku · Plan, track, ship.</span>
+          <span><%= current_organization&.name %></span>
+        </footer>
+      </div>
+    </div>
+    <%= render "shared/flash" %>
+    <%= render "shared/confirm_modal" %>
+  </body>
+</html>

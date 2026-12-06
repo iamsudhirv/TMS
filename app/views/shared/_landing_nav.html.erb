@@ -1,0 +1,17 @@
+<%# locals: current (:pricing on the pricing page) %>
+<header class="landing-nav">
+  <div class="landing-container d-flex align-items-center gap-3">
+    <%= link_to root_path, class: "landing-brand" do %><%= render "shared/logo", size: 34, uid: "nav" %><span>Tasku</span><% end %>
+    <nav class="landing-links d-none d-md-flex" aria-label="Sections">
+      <%= link_to "Features", root_path(anchor: "features") %><%= link_to "How it works", root_path(anchor: "workflow") %><%= link_to "Teams & security", root_path(anchor: "teams") %><%= link_to "Pricing", pricing_path, class: ("active" if local_assigns[:current] == :pricing), "aria-current": ("page" if local_assigns[:current] == :pricing) %><%= link_to "FAQ", root_path(anchor: "faq") %>
+    </nav>
+    <div class="ms-auto d-flex gap-2">
+      <% if user_signed_in? %>
+        <%= link_to "Open dashboard", dashboard_path, class: "btn btn-primary" %>
+      <% else %>
+        <%= link_to "Sign in", new_user_session_path, class: "btn btn-outline-primary" %>
+        <%= link_to "Get started", new_registration_path, class: "btn btn-primary" %>
+      <% end %>
+    </div>
+  </div>
+</header>

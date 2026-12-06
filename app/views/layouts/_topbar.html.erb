@@ -1,0 +1,38 @@
+<header class="topbar">
+  <button class="btn btn-icon btn-light-brand" type="button" data-action="sidebar#toggle" aria-label="Toggle sidebar"><%= icon "menu" %></button>
+  <%= form_with url: search_path, method: :get, class: "search-form d-none d-md-block", role: "search" do %>
+    <%= icon "search", size: 16 %>
+    <%= search_field_tag :q, params[:q], class: "form-control form-control-sm", placeholder: "Search projects, tasks, people…", "aria-label": "Search", minlength: 2, maxlength: 100, autocomplete: "off" %>
+  <% end %>
+  <div class="ms-auto d-flex align-items-center gap-2">
+    <% if current_organization.suspended? && policy_context.super_admin? %>
+      <span class="badge-soft badge-soft-danger">Suspended</span>
+    <% end %>
+    <%= render "time_entries/running_timer" %>
+    <%= turbo_stream_from current_user, :notifications %>
+    <%= render "notifications/bell", user: current_user %>
+    <div class="dropdown">
+      <button class="btn btn-link-plain d-flex align-items-center gap-2" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Account menu">
+        <%= avatar current_user, size: "sm" %>
+        <span class="d-none d-md-inline fw-medium"><%= current_user.full_name %></span>
+        <%= icon "chevron-down", size: 14 %>
+      </button>
+      <ul class="dropdown-menu dropdown-menu-end">
+        <li class="dropdown-header"><%= current_user.email %><br><small><%= current_membership&.role&.name || "Platform admin" %></small></li>
+        <li><%= link_to profile_path, class: "dropdown-item" do %><%= icon "user", size: 16 %>My profile<% end %></li>
+        <li><%= link_to edit_preferences_path, class: "dropdown-item" do %><%= icon "settings", size: 16 %>Preferences<% end %></li>
+        <% can_invite = policy(Invitation).create?; can_export_mis = policy(:report).show? %>
+        <% if can_invite || can_export_mis %>
+          <li><hr class="dropdown-divider"></li>
+          <% if can_invite %><li><%= link_to new_invitation_path, class: "dropdown-item" do %><%= icon "user-plus", size: 16 %>Invite people<% end %></li><% end %>
+          <% if can_export_mis %><li><%= button_to exports_path, params: { kind: "mis" }, class: "dropdown-item", title: "Build the report in the background", form: { class: "m-0" } do %><%= icon "download", size: 16 %>Export MIS report<% end %></li><% end %>
+        <% end %>
+        <% if current_user.super_admin? %>
+          <li><%= link_to "/sidekiq", class: "dropdown-item", data: { turbo: false } do %><%= icon "layers", size: 16 %>Background jobs<% end %></li>
+        <% end %>
+        <li><hr class="dropdown-divider"></li>
+        <li><%= button_to destroy_user_session_path, method: :delete, class: "dropdown-item", form: { class: "m-0" } do %><%= icon "log-out", size: 16 %>Sign out<% end %></li>
+      </ul>
+    </div>
+  </div>
+</header>

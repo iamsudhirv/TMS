@@ -1,0 +1,72 @@
+<% content_for :title, "Members" %>
+<% breadcrumbs ["Organization", organization_path], ["Members"] %>
+<%= page_header "Members", subtitle: "People in #{current_organization.name}" do %>
+  <% if policy(Invitation).create? %>
+    <%= link_to new_invitation_path, class: "btn btn-primary" do %><%= icon "user-plus" %>Invite member<% end %>
+  <% end %>
+<% end %>
+
+<div class="card">
+  <%= form_with url: members_path, method: :get, class: "table-toolbar", data: { controller: "filters" } do |f| %>
+    <%= search_field_tag :q, params[:q], placeholder: "Search name or email", class: "form-control form-control-sm w-auto", data: { action: "input->filters#submit" } %>
+    <%= select_tag :status, options_for_select([ [ "All statuses", "" ], %w[Active active], %w[Inactive inactive] ], params[:status]), class: "form-select form-select-sm w-auto", data: { action: "filters#submit" } %>
+  <% end %>
+  <div class="table-responsive">
+    <table class="table table-hover data-table">
+      <thead><tr><th>Member</th><th>Role</th><th>Department</th><th>Status</th><th>Joined</th><th></th></tr></thead>
+      <tbody>
+        <% @memberships.each do |m| %>
+          <tr>
+            <td><div class="d-flex align-items-center gap-2"><%= avatar m.user, size: "sm" %><div><div class="fw-medium"><%= m.user.full_name %></div><div class="small text-muted"><%= m.user.email %></div></div></div></td>
+            <td><span class="badge-soft"><%= m.role.name %></span></td>
+            <td><%= m.user.department.presence || "—" %></td>
+            <td><%= status_badge m.status %></td>
+            <td><%= format_org_date m.joined_at %></td>
+            <td class="text-end">
+              <% if policy(m).update? || policy(m).deactivate? %>
+                <div class="dropdown">
+                  <button class="btn btn-icon btn-sm" data-bs-toggle="dropdown" aria-label="Actions for <%= m.user.full_name %>"><%= icon "ellipsis", size: 18 %></button>
+                  <ul class="dropdown-menu dropdown-menu-end">
+                    <% if policy(m).update? %><li><%= link_to edit_member_path(m), class: "dropdown-item" do %><%= icon "pencil", size: 16 %>Change role<% end %></li><% end %>
+                    <% if policy(m).deactivate? %>
+                      <li>
+                        <% if m.active? %>
+                          <%= button_to deactivate_member_path(m), method: :patch, class: "dropdown-item text-danger", form: { class: "m-0", data: { turbo_confirm: "Deactivate #{m.user.full_name}? They will lose access immediately." } } do %><%= icon "ban", size: 16 %>Deactivate<% end %>
+                        <% else %>
+                          <%= button_to activate_member_path(m), method: :patch, class: "dropdown-item", form: { class: "m-0" } do %><%= icon "rotate-ccw", size: 16 %>Reactivate<% end %>
+                        <% end %>
+                      </li>
+                    <% end %>
+                  </ul>
+                </div>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+        <% if @memberships.empty? %><tr><td colspan="6"><%= render "shared/empty_state", icon: "users", title: "No members match your filters" %></td></tr><% end %>
+      </tbody>
+    </table>
+  </div>
+  <%= pagination_bar @pagy %>
+
+  <% if @pending_invitations.present? %>
+    <div class="card-header border-top">Pending invitations</div>
+    <div class="table-responsive">
+      <table class="table data-table">
+        <thead><tr><th>Email</th><th>Role</th><th>Expires</th><th></th></tr></thead>
+        <tbody>
+          <% @pending_invitations.each do |inv| %>
+            <tr>
+              <td><%= inv.email %></td><td><span class="badge-soft"><%= inv.role.name %></span></td><td><%= format_org_date inv.expires_at %></td>
+              <td class="text-end">
+                <%= button_to "Resend", resend_invitation_path(inv), method: :post, class: "btn btn-sm btn-outline-primary d-inline-block", form: { class: "d-inline m-0" } %>
+                <%= button_to "Revoke", invitation_path(inv), method: :delete, class: "btn btn-sm btn-outline-danger d-inline-block", form: { class: "d-inline m-0", data: { turbo_confirm: "Revoke the invitation for #{inv.email}?" } } %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+    <%= pagination_bar @invites_pagy %>
+  <% end %>
+</div>

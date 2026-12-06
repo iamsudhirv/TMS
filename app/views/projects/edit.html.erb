@@ -1,0 +1,15 @@
+<% content_for :title, "#{@project.name} settings" %>
+<%= render "projects/header", project: @project, current: :settings %>
+<%= render "form", project: @project, manager_options: @manager_options %>
+<div class="card border-danger-subtle"><div class="card-header text-danger">Archive or delete</div><div class="card-body d-flex gap-2 flex-wrap">
+  <% if policy(@project).archive? %>
+    <% if @project.archived? %>
+      <%= button_to "Restore project", unarchive_project_path(@project), method: :patch, class: "btn btn-outline-primary" %>
+    <% else %>
+      <%= button_to "Archive project", archive_project_path(@project), method: :patch, class: "btn btn-outline-danger", form: { data: { turbo_confirm: "Archive #{@project.name}? It will be hidden from the default list." } } %>
+    <% end %>
+  <% end %>
+  <% if policy(@project).destroy? %>
+    <%= button_to "Delete project", project_path(@project), method: :delete, class: "btn btn-danger", form: { data: { turbo_confirm: "Permanently delete #{@project.name} and everything in it?" } } %>
+  <% end %>
+</div></div>

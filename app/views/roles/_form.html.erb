@@ -1,0 +1,24 @@
+<%= form_with model: role do |f| %>
+  <%= render "shared/form_errors", record: role %>
+  <div class="row g-3 mb-3">
+    <div class="col-md-5"><%= f.label :name, class: "form-label" %><%= f.text_field :name, class: "form-control", required: true %></div>
+    <div class="col-md-7"><%= f.label :description, class: "form-label" %><%= f.text_field :description, class: "form-control" %></div>
+  </div>
+  <h2 class="h6 mb-3">Permissions</h2>
+  <div class="row">
+    <% permissions.each do |resource, perms| %>
+      <div class="col-lg-6"><div class="permission-group">
+        <h6><%= resource %></h6>
+        <% perms.each do |p| %>
+          <div class="form-check">
+            <%= check_box_tag "role[permission_ids][]", p.id, role.permission_ids.include?(p.id), id: "perm_#{p.id}", class: "form-check-input" %>
+            <%= label_tag "perm_#{p.id}", p.description, class: "form-check-label" %>
+          </div>
+        <% end %>
+      </div></div>
+    <% end %>
+  </div>
+  <%= hidden_field_tag "role[permission_ids][]", "" %>
+  <%= f.submit class: "btn btn-primary" %>
+  <%= link_to "Cancel", roles_path, class: "btn btn-link" %>
+<% end %>

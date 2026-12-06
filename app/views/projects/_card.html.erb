@@ -1,0 +1,40 @@
+<%# One project as a card: identity, people, dates and the ticket status bar (hover for every status). %>
+<article class="project-card <%= 'archived' if project.archived? %>">
+  <header class="project-card-head">
+    <% if project.logo.attached? %>
+      <%= image_tag image_source(project.logo, 96), class: "project-card-logo", alt: "" %>
+    <% else %>
+      <span class="project-mark project-card-mark"><%= project.name[0].upcase %></span>
+    <% end %>
+    <div class="min-w-0 flex-grow-1">
+      <%= link_to project.name, project_path(project), class: "project-card-name" %>
+      <div class="project-card-code"><%= project.code %><% if project.visibility == "private" %> · <%= icon "lock", size: 12 %> Private<% end %></div>
+    </div>
+    <div class="project-card-badges"><%= project_status_badge project.status %><%= priority_badge project.priority %></div>
+  </header>
+
+  <p class="project-card-desc"><%= project.description.present? ? project.description.truncate(120) : "No description yet." %></p>
+
+  <% if project.project_category || project.project_tags.any? %>
+    <div class="project-card-tags">
+      <% if project.project_category %><span class="chip chip-indigo"><%= project.project_category.name %></span><% end %>
+      <% project.project_tags.each do |t| %><span class="chip chip-slate">#<%= t.name %></span><% end %>
+    </div>
+  <% end %>
+
+  <dl class="project-card-meta">
+    <div><dt>Manager</dt><dd><span class="d-inline-flex align-items-center gap-2 min-w-0"><%= avatar project.project_manager, size: "sm" %><span class="text-truncate"><%= project.project_manager.full_name %></span></span></dd></div>
+    <div><dt>Due</dt><dd class="<%= 'text-danger fw-semibold' if project.overdue? %>"><%= project.due_date ? format_org_date(project.due_date) : "—" %><% if project.overdue? %> <small>(overdue)</small><% end %></dd></div>
+    <div><dt>Team</dt><dd><%= pluralize(@member_counts.fetch(project.id, 0), "member") %></dd></div>
+  </dl>
+
+  <div class="project-card-tickets"><%= render "projects/tickets", project: project, tickets: @tickets.fetch(project.id), statuses: @task_statuses %></div>
+
+  <footer class="project-card-foot">
+    <span class="text-muted small">Updated <%= time_ago_in_words(project.updated_at) %> ago</span>
+    <span class="d-flex gap-2">
+      <%= link_to "Board", project_board_path(project), class: "btn btn-sm btn-light" %>
+      <%= link_to "Open", project_path(project), class: "btn btn-sm btn-outline-primary" %>
+    </span>
+  </footer>
+</article>

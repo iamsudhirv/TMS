@@ -1,0 +1,27 @@
+<% r = @report %>
+<% content_for :title, "#{@project&.name || 'Organization'} reports" %>
+<% if @project %>
+  <%= render "projects/header", project: @project, current: :reports %>
+<% else %>
+  <% breadcrumbs ["Reports"] %>
+  <%= page_header "Reports", subtitle: "Analytics for the projects you can see." do %>
+    <%= link_to effort_report_path, class: "btn btn-outline-primary" do %><%= icon "timer", size: 15 %>Effort report<% end %>
+  <% end %>
+<% end %>
+<% if @project %><div class="mb-3"><%= link_to project_effort_path(@project), class: "btn btn-outline-primary" do %><%= icon "timer", size: 15 %>Effort report (Dev + QA)<% end %></div><% end %>
+<div class="row g-3 mb-3">
+  <% [ [ "Total tasks", r[:total], "list-checks" ], [ "Open", r[:open], "play" ], [ "Done", r[:done], "check" ], [ "Overdue", r[:overdue], "triangle-alert" ],
+       [ "Avg. days to complete", (r[:average_days_to_complete] || "—"), "clock" ], [ "Hours logged (30d)", @time[:total_hours], "timer" ] ].each do |label, value, ic| %>
+    <div class="col-6 col-lg-2"><div class="card stat-tile"><div class="stat-icon"><%= icon ic %></div><div><div class="stat-value"><%= value %></div><div class="stat-label"><%= label %></div></div></div></div>
+  <% end %>
+</div>
+<div class="row g-3">
+  <div class="col-md-6 col-xl-4"><%= render "reports/chart", title: "Tasks by status", type: "doughnut", labels: r[:by_status].map { |x| x[:label] }, datasets: [ { label: "Tasks", data: r[:by_status].map { |x| x[:value] }, colorIndexes: status_color_indexes(r[:by_status]) } ] %></div>
+  <div class="col-md-6 col-xl-4"><%= render "reports/chart", title: "Tasks by priority", type: "bar", labels: r[:by_priority].map { |x| x[:label] }, datasets: [ { label: "Tasks", data: r[:by_priority].map { |x| x[:value] } } ] %></div>
+  <div class="col-md-6 col-xl-4"><%= render "reports/chart", title: "Open tasks by assignee", type: "bar", labels: r[:by_assignee].map { |x| x[:label] }, datasets: [ { label: "Open tasks", data: r[:by_assignee].map { |x| x[:value] } } ] %></div>
+  <div class="col-md-6 col-xl-8"><%= render "reports/chart", title: "Created vs completed (8 weeks)", type: "line", labels: r[:weekly].map { |x| x[:label] },
+    datasets: [ { label: "Created", data: r[:weekly].map { |x| x[:created] } }, { label: "Completed", data: r[:weekly].map { |x| x[:completed] } } ] %></div>
+  <div class="col-md-6 col-xl-4"><%= render "reports/chart", title: "Tasks by type", type: "pie", labels: r[:by_type].map { |x| x[:label] }, datasets: [ { label: "Tasks", data: r[:by_type].map { |x| x[:value] } } ] %></div>
+  <div class="col-md-6"><%= render "reports/chart", title: "Hours by person (30 days) · #{@time_scope_note}", type: "bar", labels: @time[:by_user].map { |x| x[:label] }, datasets: [ { label: "Hours", data: @time[:by_user].map { |x| x[:value] } } ] %></div>
+  <% unless @project %><div class="col-md-6"><%= render "reports/chart", title: "Hours by project (30 days)", type: "bar", labels: @time[:by_project].map { |x| x[:label] }, datasets: [ { label: "Hours", data: @time[:by_project].map { |x| x[:value] } } ] %></div><% end %>
+</div>

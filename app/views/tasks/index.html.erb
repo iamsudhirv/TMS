@@ -1,0 +1,29 @@
+<% content_for :title, "#{@project.name} tasks" %>
+<%= render "projects/header", project: @project, current: :tasks %>
+<div class="card">
+  <%= form_with url: project_tasks_path(@project), method: :get, class: "table-toolbar", data: { controller: "filters" } do %>
+    <%= search_field_tag :q, params[:q], placeholder: "Search title or key", class: "form-control form-control-sm w-auto", data: { action: "input->filters#submit" } %>
+    <%= select_tag :state, options_for_select([ [ "All tasks", "" ], [ "Open", "open" ], [ "Done", "done" ], [ "Overdue", "overdue" ] ], params[:state]), class: "form-select form-select-sm w-auto", data: { action: "filters#submit" } %>
+    <%= select_tag :status, options_for_select([ [ "Any status", "" ] ] + @statuses.map { |s| [ s.name, s.id ] }, params[:status]), class: "form-select form-select-sm w-auto", data: { action: "filters#submit" } %>
+    <%= select_tag :priority, options_for_select([ [ "Any priority", "" ] ] + Task::PRIORITIES.map { |s| [ s.humanize, s ] }, params[:priority]), class: "form-select form-select-sm w-auto", data: { action: "filters#submit" } %>
+    <%= select_tag :type, options_for_select([ [ "Any type", "" ] ] + task_type_options, params[:type]), class: "form-select form-select-sm w-auto", data: { action: "filters#submit" } %>
+    <%= select_tag :assignee, options_for_select([ [ "Anyone", "" ], [ "Me", "me" ], [ "Unassigned", "none" ] ] + @member_users.map { |u| [ u.full_name, u.id ] }, params[:assignee]), class: "form-select form-select-sm w-auto", data: { action: "filters#submit" } %>
+    <% if @all_labels.any? %><%= select_tag :label, options_for_select([ [ "Any label", "" ] ] + @all_labels.map { |l| [ l.name, l.id ] }, params[:label]), class: "form-select form-select-sm w-auto", data: { action: "filters#submit" } %><% end %>
+    <% if @sprints.any? %><%= select_tag :sprint, options_for_select([ [ "Any sprint", "" ], [ "Backlog", "none" ] ] + @sprints.map { |s| [ s.name, s.id ] }, params[:sprint]), class: "form-select form-select-sm w-auto", data: { action: "filters#submit" } %><% end %>
+    <% if @epics.any? %><%= select_tag :epic, options_for_select([ [ "Any #{epic_label.downcase}", "" ], [ "No #{epic_label.downcase}", "none" ] ] + @epics.map { |e| [ e.name, e.id ] }, params[:epic]), class: "form-select form-select-sm w-auto", data: { action: "filters#submit" } %><% end %>
+    <%= select_tag :sort, options_for_select([ [ "Newest", "number" ], [ "Due date", "due" ], [ "Priority", "priority" ], [ "Status", "status" ], [ "Title", "title" ], [ "Recently updated", "updated" ] ], params[:sort]), class: "form-select form-select-sm w-auto", data: { action: "filters#submit" } %>
+    <span class="toolbar-end">
+      <% if request.query_parameters.except("format").any? %><%= link_to "Clear filters", project_tasks_path(@project), class: "btn btn-sm btn-link" %><% end %>
+      <% if policy(Export.new(kind: "tasks")).create? %><%= button_to exports_path, params: request.query_parameters.slice(*Export::PARAM_KEYS).merge(kind: "tasks", project_id: @project.id), class: "btn btn-sm btn-outline-secondary", title: "Build a CSV in the background", form: { class: "m-0" } do %><%= icon "download", size: 14 %>Export CSV<% end %><% end %>
+      <% if policy(Task.new(project: @project)).create? %><%= link_to new_project_task_path(@project), class: "btn btn-sm btn-primary" do %><%= icon "plus", size: 14 %>New task<% end %><% end %>
+    </span>
+  <% end %>
+  <% if @tasks.any? %>
+    <%= render "tasks/table", tasks: @tasks %>
+    <%= pagination_bar @pagy %>
+  <% else %>
+    <%= render "shared/empty_state", icon: "list-checks", title: "No tasks found", body: "Create a task or adjust the filters." do %>
+      <% if policy(Task.new(project: @project)).create? %><%= link_to "New task", new_project_task_path(@project), class: "btn btn-primary btn-sm" %><% end %>
+    <% end %>
+  <% end %>
+</div>

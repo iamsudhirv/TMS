@@ -1,0 +1,15 @@
+<% key = pagy.options[:page_key] || "page" %>
+<div class="pagination-bar">
+  <span>Showing <%= pagy.from %>–<%= pagy.to %> of <%= number_with_delimiter(pagy.count) %></span>
+  <nav aria-label="Pagination">
+    <ul class="pagination pagination-sm mb-0">
+      <li class="page-item <%= 'disabled' unless pagy.previous %>">
+        <%= link_to "Previous", request.query_parameters.merge(key => pagy.previous).merge(local_assigns[:anchor] ? { anchor: anchor } : {}), class: "page-link" %>
+      </li>
+      <li class="page-item disabled"><span class="page-link">Page <%= pagy.page %> of <%= pagy.last %></span></li>
+      <li class="page-item <%= 'disabled' unless pagy.next %>">
+        <%= link_to "Next", request.query_parameters.merge(key => pagy.next).merge(local_assigns[:anchor] ? { anchor: anchor } : {}), class: "page-link" %>
+      </li>
+    </ul>
+  </nav>
+</div>

@@ -1,0 +1,5 @@
+<%= @invitation.invited_by.full_name %> invited you to join <%= @organization.name %> on Tasku as <%= @invitation.role.name %>.
+
+Accept the invitation: <%= @url %>
+
+This link expires on <%= l @invitation.expires_at.to_date, format: :long %>.

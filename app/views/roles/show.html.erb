@@ -1,0 +1,17 @@
+<% content_for :title, @role.name %>
+<% breadcrumbs ["Roles & permissions", roles_path], [@role.name] %>
+<%= page_header @role.name, subtitle: @role.description do %>
+  <% if policy(@role).update? %><%= link_to "Edit role", edit_role_path(@role), class: "btn btn-primary" %><% end %>
+<% end %>
+<% granted = @role.permission_keys %>
+<div class="row"><% @permissions.each do |resource, perms| %>
+  <div class="col-lg-6"><div class="permission-group">
+    <h6><%= resource %></h6>
+    <% perms.each do |p| %>
+      <div class="d-flex gap-2 align-items-center mb-1 <%= 'text-muted' unless granted.include?(p.key) %>">
+        <%= icon(granted.include?(p.key) ? "check" : "x", size: 16, class: granted.include?(p.key) ? "text-success" : "") %>
+        <span><%= p.description %></span>
+      </div>
+    <% end %>
+  </div></div>
+<% end %></div>

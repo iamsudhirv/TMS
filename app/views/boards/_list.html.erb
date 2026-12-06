@@ -1,0 +1,47 @@
+<div class="card board-list">
+  <div class="table-responsive"><table class="table table-hover data-table align-middle mb-0">
+    <thead><tr>
+      <th>Task</th><th>Status</th>
+      <% columns.each do |key| %><th><%= Boards::ListColumns.label(key, epic_label: epic_label) %></th><% end %>
+    </tr></thead>
+    <tbody>
+      <% tasks.each do |t| %>
+        <tr class="<%= 'task-done' if t.done? %>">
+          <td><span class="task-key"><%= t.key %></span> <%= task_type_icon t.task_type %> <%= link_to t.title, task_path(t), class: "task-title-link" %></td>
+          <td><%= task_status_badge t.task_status %></td>
+          <% columns.each do |key| %>
+            <td>
+              <% case key %><% when "priority" %><%= priority_badge t.priority %>
+              <% when "type" %><%= task_type_label t.task_type %>
+              <% when "assignees" %>
+                <div class="d-flex gap-1"><% t.assignees.each { |u| concat avatar(u, size: "sm") } %><% if t.assignees.empty? %><span class="text-muted small">Unassigned</span><% end %></div>
+              <% when "reporter" %><span class="d-inline-flex align-items-center gap-2"><%= avatar t.reporter, size: "sm" %><span class="small"><%= t.reporter.full_name %></span></span>
+              <% when "epic" %><% if t.epic %><%= link_to t.epic.name, epic_path(t.epic), class: "chip chip-#{t.epic.color} text-decoration-none" %><% else %><span class="text-muted">—</span><% end %>
+              <% when "sprint" %><%= t.sprint ? link_to(t.sprint.name, sprint_path(t.sprint), class: "link-plain") : tag.span("Backlog", class: "text-muted") %>
+              <% when "labels" %><%= t.labels.any? ? safe_join(t.labels.map { |l| label_chip(l) }, " ") : tag.span("—", class: "text-muted") %>
+              <% when "start" %><%= format_org_date t.start_date %>
+              <% when "due" %><span class="<%= 'text-danger' if t.overdue? %>"><%= format_org_date t.due_date %></span>
+              <% when "hours" %><%= format_hours(t.hours_required) || "—" %>
+              <% when "logged" %><%= format_hours(logged.fetch(t.id, 0) / 60.0) %>
+              <% when "qa" %>
+                <% if t.qa_assignee %><span class="chip chip-amber"><%= t.qa_assignee.full_name %></span>
+                <% elsif t.task_status.ready_for_qa? %><span class="chip chip-rose">No QA assigned</span>
+                <% else %><span class="text-muted">—</span><% end %>
+              <% when "pull_requests" %>
+                <% if t.pull_requests.any? %>
+                  <% t.pull_requests.sort_by { |pr| [ pr.created_at, pr.id ] }.each do |pr| %>
+                    <% href = safe_external_url(pr.url) %>
+                    <%= href ? link_to(pr.label.truncate(24), href, target: "_blank", rel: "noopener noreferrer", class: "pr-link d-inline-flex") : pr.label.truncate(24) %>
+                  <% end %>
+                <% else %><span class="text-muted">—</span><% end %>
+              <% when "subtasks" %><%= t.subtasks.any? ? "#{t.subtasks.count(&:done?)}/#{t.subtasks.size}" : "—" %>
+              <% when "updated" %><span class="text-muted small"><%= time_ago_in_words(t.updated_at) %> ago</span>
+              <% end %>
+            </td>
+          <% end %>
+        </tr>
+      <% end %>
+    </tbody>
+  </table></div>
+  <% if tasks.empty? %><%= render "shared/empty_state", icon: "list-checks", title: "No tasks found", body: "Adjust the filters to see more." %><% end %>
+</div>

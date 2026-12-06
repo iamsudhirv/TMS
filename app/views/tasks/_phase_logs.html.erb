@@ -1,0 +1,49 @@
+<%# locals: log (Tasks::PhaseLog::Result), task. One popup per role: the stage's numbers, then who did what on this ticket, oldest first. %>
+<% fmt = ->(m) { format("%dh %02dm", *m.to_i.divmod(60)) } %>
+<% [ [ "dev", "Development", "pencil" ], [ "qa", "QA", "shield-check" ], [ "verify", "Verification", "user-check" ] ].each do |key, title, ic| %>
+  <% items = log.logs.fetch(key) %>
+  <% stats = log.stats.fetch(key) %>
+  <% per_person = items.select { |i| i.kind == "time" }.group_by { |i| i.user&.full_name || "Former member" }.transform_values { |rows| rows.sum(&:minutes) } %>
+  <div class="modal fade phase-log-modal stage-<%= key %>" id="phase-log-<%= key %>" tabindex="-1" aria-labelledby="phase-log-<%= key %>-title" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="h6 modal-title d-flex align-items-center gap-2" id="phase-log-<%= key %>-title"><span class="phase-icon"><%= icon ic, size: 14 %></span><%= title %> log · <span class="text-muted fw-normal"><%= task.key %></span></h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div class="phase-stats">
+            <% stats.each do |stat| %>
+              <div class="phase-stat"><span class="num-label"><%= stat.label %></span><span class="phase-stat-value"><%= stat.value %></span><% if stat.hint %><span class="phase-stat-hint"><%= stat.hint %></span><% end %></div>
+            <% end %>
+          </div>
+          <% if per_person.any? %>
+            <div class="phase-log-people">
+              <% per_person.each do |name, minutes| %><span class="chip chip-slate"><%= name %> · <strong><%= fmt.call minutes %></strong></span><% end %>
+              <span class="phase-log-total">Total <strong><%= fmt.call per_person.values.sum %></strong></span>
+            </div>
+          <% end %>
+          <% if items.any? %>
+            <ol class="phase-log-list list-unstyled mb-0">
+              <% items.each do |item| %>
+                <li class="phase-log-item kind-<%= item.kind %>">
+                  <span class="phase-log-dot" aria-hidden="true"></span>
+                  <div class="phase-log-body">
+                    <div class="d-flex justify-content-between gap-3">
+                      <div><strong><%= item.user&.full_name || "Someone" %></strong> <span class="text-muted">· <%= item.title %></span></div>
+                      <% if item.minutes %><span class="phase-log-time"><%= fmt.call item.minutes %></span><% end %>
+                    </div>
+                    <% if item.detail %><div class="small text-muted"><%= item.detail %></div><% end %>
+                    <div class="small phase-log-when"><%= format_org_date item.at %> · <%= item.at.in_time_zone.strftime("%H:%M") %></div>
+                  </div>
+                </li>
+              <% end %>
+            </ol>
+          <% else %>
+            <p class="text-muted mb-0"><%= { "dev" => "Nothing logged by development yet.", "qa" => "This ticket has not reached QA, or nothing has been logged there yet.", "verify" => "This ticket has not reached the reporter's verification yet." }.fetch(key) %></p>
+          <% end %>
+        </div>
+      </div>
+    </div>
+  </div>
+<% end %>

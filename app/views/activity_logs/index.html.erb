@@ -1,0 +1,16 @@
+<% content_for :title, "Audit log" %>
+<% breadcrumbs ["Organization", organization_path], ["Audit log"] %>
+<%= page_header "Audit log", subtitle: "Every important change in your organization." %>
+<div class="card">
+  <%= form_with url: activity_logs_path, method: :get, class: "table-toolbar", data: { controller: "filters" } do |f| %>
+    <%= select_tag :type, options_for_select([ [ "All records", "" ], "Organization", "Membership", "Role", "Invitation", "Project", "Task" ], params[:type]), class: "form-select form-select-sm w-auto", data: { action: "filters#submit" } %>
+  <% end %>
+  <% if @activity_logs.any? %>
+    <ul class="list-group list-group-flush">
+      <% @activity_logs.each do |log| %><li class="list-group-item"><%= render "activity_logs/entry", log: log %></li><% end %>
+    </ul>
+    <%= pagination_bar @pagy %>
+  <% else %>
+    <%= render "shared/empty_state", icon: "file-text", title: "Nothing recorded yet" %>
+  <% end %>
+</div>

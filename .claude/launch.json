@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "tasku-web",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": ["-lc", "cd \"/Users/sudhir1/Downloads/tasku 2\" && source ~/.rvm/scripts/rvm && rvm use ruby-4.0.10 >/dev/null && bin/rails dartsass:build >/dev/null 2>&1; exec bin/rails server -p 3000 -b 127.0.0.1"],
+      "port": 3000
+    }
+  ]
+}

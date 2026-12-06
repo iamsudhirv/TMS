@@ -1,0 +1,223 @@
+<%# locals: task, can_edit. Every field is edited in place and saved on change. Uses controller ivars for options. %>
+<% can_assign = policy(task).assign? %>
+<% logged = @logged_minutes %>
+<% estimate_minutes = (task.hours_required.to_f * 60).round %>
+
+<%# ---- status panel: status pill, watch, more actions ---- %>
+<div class="status-panel">
+  <% if policy(task).move? %>
+    <%= form_with url: move_task_path(task), method: :patch, class: "m-0 flex-grow-1", data: { controller: "filters" } do %>
+      <div class="status-pill chip-<%= task.task_status.color %>">
+        <%= icon task.done? ? "check" : "play", size: 14 %>
+        <%= select_tag :status_id, options_for_select(@statuses.map { |st| [ st.name, st.id ] }, task.task_status_id), class: "form-select status-select", "aria-label": "Status", data: { action: "filters#submit" } %>
+      </div>
+    <% end %>
+  <% else %>
+    <div class="flex-grow-1"><%= task_status_badge task.task_status %></div>
+  <% end %>
+  <% if policy(task).watch? %>
+    <% if task.watching?(current_user) %>
+      <%= button_to task_watch_path(task), method: :delete, class: "watch-btn active", title: "Stop watching", form: { class: "m-0" } do %><%= icon "eye", size: 15 %><span><%= @watcher_count %></span><span class="visually-hidden">Watching</span><% end %>
+    <% else %>
+      <%= button_to task_watch_path(task), class: "watch-btn", title: "Watch this task", form: { class: "m-0" } do %><%= icon "eye", size: 15 %><span><%= @watcher_count %></span><span class="visually-hidden">Watch</span><% end %>
+    <% end %>
+  <% end %>
+  <% if policy(task).duplicate? || can_edit || policy(task).destroy? %>
+    <div class="dropdown">
+      <button class="watch-btn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More actions"><%= icon "ellipsis", size: 16 %></button>
+      <ul class="dropdown-menu dropdown-menu-end">
+        <% if can_edit %><li><%= link_to "Edit all fields", edit_task_path(task), class: "dropdown-item" %></li><% end %>
+        <% if policy(task).duplicate? %><li><%= button_to "Duplicate", duplicate_task_path(task), class: "dropdown-item", form: { class: "m-0" } %></li><% end %>
+        <% if policy(task).destroy? %><li><hr class="dropdown-divider"></li>
+          <li><%= button_to "Delete task", task_path(task), method: :delete, class: "dropdown-item text-danger", form: { class: "m-0", data: { turbo_confirm: "Delete #{task.key} and its subtasks, comments and files?" } } %></li><% end %>
+      </ul>
+    </div>
+  <% end %>
+</div>
+
+<%# ---- people: who has the ticket ---- %>
+<section class="side-card side-fields">
+  <h2 class="side-title"><%= icon "users", size: 14 %>People</h2>
+
+  <div class="field-row">
+    <div class="field-label">Assignees</div>
+    <div class="field-value">
+      <% if @assignees.any? %>
+        <div class="people-row"><% @assignees.each do |u| %><span class="person-chip" title="<%= u.full_name %>"><%= avatar u, size: "sm" %><span><%= u.full_name %></span></span><% end %></div>
+      <% else %><span class="text-muted">Unassigned</span><% end %>
+      <% if can_assign %>
+        <div class="d-flex gap-3 align-items-center mt-1 flex-wrap">
+          <% if @assignees.none? { |u| u.id == current_user.id } && @member_users.any? { |u| u.id == current_user.id } %>
+            <%= button_to "Assign to me", task_path(task), method: :patch, params: { task: { assignee_ids: @assignees.map(&:id) + [ current_user.id ] } }, class: "btn btn-link btn-sm p-0", form: { class: "m-0" } %>
+          <% end %>
+          <div class="dropdown">
+            <button class="btn btn-link btn-sm p-0" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">Change</button>
+            <div class="dropdown-menu picker-menu">
+              <%= form_with model: task, url: task_path(task), method: :patch, class: "m-0" do |f| %>
+                <%= hidden_field_tag "task[assignee_ids][]", "" %>
+                <div class="picker-list">
+                  <% @member_users.each do |u| %>
+                    <label class="picker-item"><%= check_box_tag "task[assignee_ids][]", u.id, @assignees.any? { |a| a.id == u.id }, id: "assignee_#{u.id}" %> <%= avatar u, size: "sm" %> <span><%= u.full_name %></span></label>
+                  <% end %>
+                </div>
+                <%= f.submit "Apply", class: "btn btn-primary btn-sm w-100 mt-2" %>
+              <% end %>
+            </div>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  </div>
+
+  <div class="field-row"><div class="field-label">Reporter</div><div class="field-value"><span class="person-chip" title="<%= @reporter.full_name %>"><%= avatar @reporter, size: "sm" %><span><%= @reporter.full_name %></span></span></div></div>
+
+  <div class="field-row"><div class="field-label">Watchers</div><div class="field-value">
+    <% if @watchers.any? %><div class="d-flex flex-wrap gap-1"><% @watchers.each { |u| concat avatar(u, size: "sm") } %><% if @watcher_count > @watchers.size %><span class="small text-muted align-self-center">+<%= @watcher_count - @watchers.size %> more</span><% end %></div>
+    <% else %><span class="text-muted">Nobody yet</span><% end %>
+  </div></div>
+</section>
+
+<%# ---- details: how the ticket is classified ---- %>
+<section class="side-card side-fields">
+  <h2 class="side-title"><%= icon "tag", size: 14 %>Details</h2>
+
+  <% if task.parent %>
+    <div class="field-row"><div class="field-label">Parent</div><div class="field-value">
+      <%= link_to task_path(task.parent), class: "parent-chip" do %><span class="type-tile type-<%= task.parent.task_type %> type-sm"><%= task_type_icon task.parent.task_type %></span><%= task.parent.key %> <%= task.parent.title.truncate(26) %><% end %>
+    </div></div>
+  <% end %>
+
+  <div class="field-row"><div class="field-label">Priority</div><div class="field-value">
+    <% if can_edit %>
+      <%= form_with model: task, url: task_path(task), method: :patch, class: "m-0 priority-field", data: { controller: "filters" } do |f| %>
+        <span class="priority-flag priority-<%= task.priority %>"><%= icon "flag", size: 15 %></span>
+        <%= f.select :priority, Task::PRIORITIES.map { |v| [ v.humanize, v ] }, {}, class: "form-select inline-select", "aria-label": "Priority", data: { action: "filters#submit" } %>
+      <% end %>
+    <% else %><span class="priority-flag priority-<%= task.priority %>"><%= icon "flag", size: 15 %></span> <%= task.priority.humanize %><% end %>
+  </div></div>
+
+  <div class="field-row"><div class="field-label">Type</div><div class="field-value">
+    <% if can_edit %>
+      <%= form_with model: task, url: task_path(task), method: :patch, class: "m-0", data: { controller: "filters" } do |f| %>
+        <%= f.select :task_type, task_type_options, {}, class: "form-select inline-select", "aria-label": "Type", data: { action: "filters#submit" } %>
+      <% end %>
+    <% else %><%= task_type_label task.task_type %><% end %>
+  </div></div>
+
+  <div class="field-row"><div class="field-label"><%= epic_label %></div><div class="field-value">
+    <% if task.parent %>
+      <% if task.epic %><%= link_to task.epic.name, epic_path(task.epic) %><% else %>None<% end %> <span class="text-muted small">(from parent)</span>
+    <% elsif can_edit %>
+      <%= form_with model: task, url: task_path(task), method: :patch, class: "m-0", data: { controller: "filters" } do |f| %>
+        <%= f.collection_select :epic_id, @epics, :id, :name, { include_blank: "None" }, class: "form-select inline-select", "aria-label": epic_label, data: { action: "filters#submit" } %>
+      <% end %>
+      <% if policy(Epic.new(project: task.project)).create? %><button type="button" class="btn btn-link btn-sm p-0 mt-1 add-link" data-bs-toggle="modal" data-bs-target="#epic-modal"><%= icon "plus", size: 13 %>Add <%= epic_label.downcase %></button><% end %>
+    <% elsif task.epic %><%= link_to task.epic.name, epic_path(task.epic) %><% else %>None<% end %>
+  </div></div>
+
+  <div class="field-row"><div class="field-label">Sprint</div><div class="field-value">
+    <% if task.parent %>
+      <% if task.sprint %><%= link_to task.sprint.name, sprint_path(task.sprint) %><% else %>Backlog<% end %> <span class="text-muted small">(from parent)</span>
+    <% elsif can_edit %>
+      <%= form_with model: task, url: task_path(task), method: :patch, class: "m-0", data: { controller: "filters" } do |f| %>
+        <%= f.collection_select :sprint_id, @sprints, :id, :name, { include_blank: "Backlog (no sprint)" }, class: "form-select inline-select", "aria-label": "Sprint", data: { action: "filters#submit" } %>
+      <% end %>
+      <% if policy(Sprint.new(project: task.project)).create? %><button type="button" class="btn btn-link btn-sm p-0 mt-1 add-link" data-bs-toggle="modal" data-bs-target="#sprint-modal"><%= icon "plus", size: 13 %>Add sprint</button><% end %>
+    <% elsif task.sprint %><%= link_to task.sprint.name, sprint_path(task.sprint) %><% else %>Backlog<% end %>
+  </div></div>
+
+  <div class="field-row"><div class="field-label">Category</div><div class="field-value">
+    <% if can_edit %>
+      <%= form_with model: task, url: task_path(task), method: :patch, class: "m-0", data: { controller: "filters" } do |f| %>
+        <%= f.collection_select :task_category_id, @categories, :id, :name, { include_blank: "None" }, class: "form-select inline-select", "aria-label": "Category", data: { action: "filters#submit" } %>
+      <% end %>
+      <% if policy(:task_option).create? %><button type="button" class="btn btn-link btn-sm p-0 mt-1 add-link" data-bs-toggle="modal" data-bs-target="#category-modal"><%= icon "plus", size: 13 %>Add category</button><% end %>
+    <% else %><%= task.task_category&.name || "None" %><% end %>
+  </div></div>
+
+  <div class="field-row">
+    <div class="field-label">Labels</div>
+    <div class="field-value">
+      <%= @task_labels.any? ? safe_join(@task_labels.map { |l| label_chip(l) }, " ") : tag.span("None", class: "text-muted") %>
+      <% if can_edit && policy(:task_option).create? %><button type="button" class="btn btn-link btn-sm p-0 ms-1 add-link d-inline-flex" data-bs-toggle="modal" data-bs-target="#label-modal"><%= icon "plus", size: 13 %>Add label</button><% end %>
+      <% if can_edit && @all_labels.any? %>
+        <div class="dropdown d-inline-block ms-1">
+          <button class="btn btn-link btn-sm p-0" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">Edit</button>
+          <div class="dropdown-menu picker-menu">
+            <%= form_with model: task, url: task_path(task), method: :patch, class: "m-0" do |f| %>
+              <%= hidden_field_tag "task[label_ids][]", "" %>
+              <div class="picker-list">
+                <% @all_labels.each do |l| %>
+                  <label class="picker-item"><%= check_box_tag "task[label_ids][]", l.id, @label_ids.include?(l.id), id: "label_#{l.id}" %> <%= label_chip(l) %></label>
+                <% end %>
+              </div>
+              <%= f.submit "Apply", class: "btn btn-primary btn-sm w-100 mt-2" %>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  </div>
+
+</section>
+
+<%# ---- dates ---- %>
+<section class="side-card side-fields" data-controller="expand">
+  <h2 class="side-title"><%= icon "calendar-days", size: 14 %>Dates</h2>
+
+  <% [ [ :start_date, "Start date" ], [ :due_date, "Due date" ] ].each do |attr, label| %>
+    <div class="field-row"><div class="field-label"><%= label %></div><div class="field-value <%= 'text-danger' if attr == :due_date && task.overdue? %>">
+      <% if can_edit %>
+        <%= form_with model: task, url: task_path(task), method: :patch, class: "m-0", data: { controller: "filters", filters_delay_value: 600 } do |f| %>
+          <%= f.date_field attr, class: "form-control inline-select", "aria-label": label, data: { action: "change->filters#submit" } %>
+        <% end %>
+      <% else %><%= format_org_date task.public_send(attr) %><% end %>
+      <% if attr == :due_date && task.overdue? %><small>Overdue</small><% end %>
+    </div></div>
+  <% end %>
+
+  <div class="more-details" hidden data-expand-target="more">
+    <div class="field-row"><div class="field-label">Created</div><div class="field-value"><%= format_org_date task.created_at %></div></div>
+    <div class="field-row"><div class="field-label">Updated</div><div class="field-value"><%= time_ago_in_words(task.updated_at) %> ago</div></div>
+    <% if task.completed_at %><div class="field-row"><div class="field-label">Resolved</div><div class="field-value"><%= format_org_date task.completed_at %></div></div><% end %>
+  </div>
+  <button type="button" class="show-more" data-action="expand#toggle" data-expand-target="label" data-expand-more-value="Show more details" data-expand-less-value="Show fewer details">Show more details</button>
+</section>
+
+<%= render "tasks/effort", task: task, effort: @effort %>
+
+<%# ---- time tracking ---- %>
+<section class="side-card" id="time">
+  <h2 class="side-title">Time tracking</h2>
+  <div class="d-flex justify-content-between small mb-1"><strong><%= format("%dh %02dm", *logged.divmod(60)) %> logged</strong>
+    <span class="text-muted"><%= estimate_minutes.positive? ? "of #{format('%dh %02dm', *estimate_minutes.divmod(60))} required" : "no hours set" %></span></div>
+  <% if estimate_minutes.positive? %>
+    <%= progress_bar([ (logged * 100.0 / estimate_minutes).round, 100 ].min) %>
+    <% remaining = estimate_minutes - logged %>
+    <div class="small text-muted mt-1"><%= remaining.positive? ? "#{format('%dh %02dm', *remaining.divmod(60))} remaining" : "Over by #{format('%dh %02dm', *remaining.abs.divmod(60))}" %></div>
+  <% end %>
+  <% if can_edit %>
+    <%= form_with model: task, url: task_path(task), method: :patch, class: "mt-2 d-flex align-items-center gap-2", data: { controller: "filters", filters_delay_value: 700 } do |f| %>
+      <label class="small text-muted mb-0" for="task_hours_required">Hours required</label>
+      <%= f.number_field :hours_required, min: 0, step: "0.5", class: "form-control w-auto estimate-input", data: { action: "change->filters#submit" } %>
+    <% end %>
+  <% end %>
+  <% if policy(task).log_time? %>
+    <hr>
+    <% if @my_timer %>
+      <%= button_to task_timer_path(task), method: :delete, class: "btn btn-danger w-100 mb-2", form: { class: "m-0" } do %><%= icon "square", size: 14 %>Stop timer<% end %>
+    <% else %>
+      <%= button_to task_timer_path(task), class: "btn btn-outline-primary w-100 mb-2", form: { class: "m-0" } do %><%= icon "play", size: 14 %>Start timer<% end %>
+    <% end %>
+    <%= form_with scope: :time_entry, url: task_time_entries_path(task), class: "row g-2" do |f| %>
+      <div class="col-6"><%= f.date_field :work_date, value: Date.current, class: "form-control", "aria-label": "Date" %></div>
+      <div class="col-6"><%= f.text_field :duration, class: "form-control", placeholder: "1h 30m", required: true, "aria-label": "Duration" %></div>
+      <% if task.qa_assignee_id || task.awaiting_verification? %>
+        <% phases = [ [ "Development effort", "dev" ] ] + (task.qa_assignee_id ? [ [ "QA effort", "qa" ] ] : []) + (task.awaiting_verification? ? [ [ "Verification effort", "verify" ] ] : []) %>
+        <div class="col-12"><%= f.select :phase, phases, { selected: task.phase_for(current_user) }, class: "form-select", "aria-label": "Phase" %></div>
+      <% end %>
+      <div class="col-12"><%= f.text_field :note, class: "form-control", placeholder: "What did you work on? (optional)", maxlength: 500, "aria-label": "Note" %></div>
+      <div class="col-12"><%= f.submit "Log time", class: "btn btn-primary w-100" %></div>
+    <% end %>
+  <% end %>
+</section>

@@ -1,0 +1,24 @@
+<div id="<%= dom_id(comment) %>">
+  <div class="comment">
+    <%= avatar comment.user, size: "sm" %>
+    <div class="comment-body">
+      <div><strong><%= comment.user.full_name %></strong> <span class="small text-muted"><%= time_ago_in_words(comment.created_at) %> ago<%= " · edited" if comment.edited? %></span></div>
+      <%= render_comment_body comment.body %>
+      <div class="small d-flex gap-3">
+        <% if policy(comment).update? %><%= link_to "Edit", edit_comment_path(comment), data: { turbo_frame: "#{dom_id(comment)}_edit" } %><% end %>
+        <% if policy(comment).destroy? %><%= button_to "Delete", comment_path(comment), method: :delete, class: "btn btn-link btn-sm p-0 text-danger", form: { class: "m-0", data: { turbo_confirm: "Delete this comment?" } } %><% end %>
+      </div>
+      <%= turbo_frame_tag "#{dom_id(comment)}_edit" %>
+    </div>
+  </div>
+  <% if comment.parent_id.nil? %>
+    <div class="comment-replies" id="<%= dom_id(comment, :replies) %>">
+      <%= render partial: "tasks/comments/comment", collection: comment.replies.chronological.includes(:user), as: :comment %>
+      <% if policy(Comment.new(task: comment.task)).create? %>
+        <details class="mb-2"><summary class="small text-muted">Reply</summary>
+          <div class="mt-2"><%= render "tasks/comments/form", task: comment.task, comment: Comment.new(parent_id: comment.id) %></div>
+        </details>
+      <% end %>
+    </div>
+  <% end %>
+</div>

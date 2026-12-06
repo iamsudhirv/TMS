@@ -1,0 +1,108 @@
+<%# locals: performance (Reports::Performance result). The manager's scorecard: ticket outcomes per member, a rating and what to do about it. %>
+<% members = performance[:members] %>
+<% rated = members.select(&:rated?) %>
+<% stars = ->(n) { safe_join([ tag.span("★" * n, class: "star-on"), tag.span("★" * (5 - n), class: "star-off") ]) } %>
+<% tops = rated.select { |m| m.verdict == "promote" }.first(3) %>
+<% tops = rated.first(3).select { |m| m.score >= 70 } if tops.empty? %>
+<% attention = rated.select { |m| m.verdict.in?(%w[risk improve]) }.last(3).reverse %>
+<% csv_params = request.query_parameters.merge(format: :csv) %>
+<section class="perf" id="performance">
+  <div class="perf-head">
+    <div class="flex-grow-1">
+      <h2 class="h5 mb-1"><%= icon "star", size: 18 %> Team performance &amp; recommendations</h2>
+      <p class="text-muted small mb-0">From tickets assigned to each member between <%= short_date performance[:from] %> and <%= short_date performance[:to] %> · <%= performance[:rated] %> of <%= members.size %> members have enough tickets to rate<% if performance[:median_score] %> · team median score <strong><%= performance[:median_score] %></strong><% end %></p>
+    </div>
+    <%= link_to (@project ? project_effort_path(@project, csv_params) : effort_report_path(csv_params)), class: "btn btn-sm btn-outline-secondary align-self-start text-nowrap", title: "Download this scorecard as a spreadsheet" do %><%= icon "download", size: 14 %>Download CSV<% end %>
+  </div>
+
+  <div class="row g-3 mb-3">
+    <div class="col-lg-4"><div class="perf-card perf-good h-100">
+      <h3 class="perf-card-title"><%= icon "star", size: 15 %><%= tops.any? && tops.first.verdict == "promote" ? "Promotion candidates" : "Top performers" %></h3>
+      <% if tops.any? %>
+        <% tops.each do |m| %>
+          <div class="perf-person"><div class="d-flex justify-content-between align-items-center gap-2"><span class="d-inline-flex align-items-center gap-2"><%= avatar m.user, size: "sm" %><strong><%= m.user.full_name %></strong></span><span class="score-pill band-<%= m.band.key %>"><%= m.score %></span></div>
+            <div class="small text-muted"><%= m.strengths.first(2).join(" · ").presence || m.verdict_label %></div></div>
+        <% end %>
+      <% else %><p class="text-muted small mb-0">Nobody has reached a strong score in this period yet.</p><% end %>
+    </div></div>
+    <div class="col-lg-4"><div class="perf-card perf-info h-100">
+      <h3 class="perf-card-title"><%= icon "target", size: 15 %>Recommended increments</h3>
+      <% raises = rated.select { |m| m.increment.positive? }.first(5) %>
+      <% if raises.any? %>
+        <% raises.each do |m| %>
+          <div class="perf-person d-flex justify-content-between align-items-center gap-2"><span class="d-inline-flex align-items-center gap-2"><%= avatar m.user, size: "sm" %><%= m.user.full_name %></span><strong class="increment">+<%= m.increment.to_s.delete_suffix(".0") %>%</strong></div>
+        <% end %>
+      <% else %><p class="text-muted small mb-0">No increments suggested for this period.</p><% end %>
+      <p class="form-text mt-2 mb-0">Indicative: 0% at a score of 50, rising to 20% at 100. Held down to 5% when on-time delivery or rework is poor.</p>
+    </div></div>
+    <div class="col-lg-4"><div class="perf-card perf-bad h-100">
+      <h3 class="perf-card-title"><%= icon "triangle-alert", size: 15 %>Needs attention</h3>
+      <% if attention.any? %>
+        <% attention.each do |m| %>
+          <div class="perf-person"><div class="d-flex justify-content-between align-items-center gap-2"><span class="d-inline-flex align-items-center gap-2"><%= avatar m.user, size: "sm" %><strong><%= m.user.full_name %></strong></span><span class="score-pill band-<%= m.band.key %>"><%= m.score %></span></div>
+            <div class="small text-muted"><%= m.concerns.first(2).join(" · ").presence || m.verdict_label %></div></div>
+        <% end %>
+      <% else %><p class="text-muted small mb-0">No one is below expectations in this period.</p><% end %>
+    </div></div>
+  </div>
+
+  <% band_index = { "outstanding" => 2, "strong" => 1, "solid" => 9, "improve" => 3, "risk" => 5 } %>
+  <% ranked = rated.first(10) %>
+  <% overdue_top = members.select { |m| m.overdue.positive? }.sort_by { |m| -m.overdue }.first(10) %>
+  <% sum = ->(attr) { members.sum(&attr) } %>
+  <div class="row g-3 mb-3" id="performance-charts">
+    <div class="col-lg-6"><%= render "reports/chart", title: "Score by member · top #{ranked.size}", type: "bar", horizontal: true, labels: ranked.map { |m| m.user.full_name },
+          datasets: [ { label: "Score", data: ranked.map(&:score), colorIndexes: ranked.map { |m| band_index.fetch(m.band.key) } } ] %></div>
+    <div class="col-lg-6"><%= render "reports/chart", title: "Members by rating", type: "bar", labels: Reports::Performance::BANDS.map { |_, b| b.label }.reverse,
+          datasets: [ { label: "Members", data: Reports::Performance::BANDS.map { |_, b| rated.count { |m| m.band.key == b.key } }.reverse, colorIndexes: Reports::Performance::BANDS.map { |_, b| band_index.fetch(b.key) }.reverse } ] %></div>
+    <div class="col-lg-6"><%= render "reports/chart", title: "Assigned tickets by state", type: "doughnut", labels: %w[Done In\ progress Pending On\ hold],
+          datasets: [ { label: "Tickets", data: [ sum.call(:done), sum.call(:in_progress), sum.call(:pending), sum.call(:on_hold) ], colorIndexes: [ 2, 1, 8, 3 ] } ] %></div>
+    <div class="col-lg-6"><%= render "reports/chart", title: "Overdue tickets · most overdue", type: "bar", horizontal: true, labels: overdue_top.map { |m| m.user.full_name },
+          datasets: [ { label: "Overdue", data: overdue_top.map(&:overdue), colorIndex: 5 } ] %></div>
+  </div>
+
+  <div class="card card-flat mb-2">
+    <div class="card-header">Scorecard · every member</div>
+    <div class="table-responsive"><table class="table data-table perf-table mb-0">
+      <thead><tr>
+        <th>Member</th><th class="text-end" title="Tickets assigned that were alive in this period">Assigned</th><th class="text-end">Done</th><th class="text-end">In progress</th><th class="text-end">Pending</th><th class="text-end">On hold</th><th class="text-end">Overdue</th>
+        <th>Finish rate</th><th class="text-end" title="Finished tickets completed by their due date">On time</th><th class="text-end" title="Average days from creation to done">Avg days</th><th class="text-end">Hours</th><th>Rating</th><th>Recommendation</th>
+      </tr></thead>
+      <tbody>
+        <% members.each do |m| %>
+          <tr class="<%= m.rated? ? "band-row-#{m.band.key}" : "text-muted" %>">
+            <td><span class="d-inline-flex align-items-center gap-2"><%= avatar m.user, size: "sm" %><strong><%= m.user.full_name %></strong></span></td>
+            <td class="text-end"><%= m.assigned %></td>
+            <td class="text-end fw-semibold text-success"><%= m.done %></td>
+            <td class="text-end"><%= m.in_progress %></td>
+            <td class="text-end"><%= m.pending %></td>
+            <td class="text-end <%= 'text-warning fw-semibold' if m.on_hold.positive? %>"><%= m.on_hold %></td>
+            <td class="text-end <%= 'text-danger fw-semibold' if m.overdue.positive? %>"><%= m.overdue %></td>
+            <td><% if m.assigned.positive? %><div class="d-flex align-items-center gap-2"><div class="progress perf-bar" role="progressbar" aria-label="Finish rate" aria-valuenow="<%= m.finish_rate %>" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar pct-<%= m.finish_rate.clamp(0, 100) %>"></div></div><span class="small"><%= m.finish_rate %>%</span></div><% else %>—<% end %></td>
+            <td class="text-end"><%= m.on_time_rate ? "#{m.on_time_rate}%" : "—" %></td>
+            <td class="text-end"><%= m.avg_days || "—" %></td>
+            <td class="text-end"><%= format_hours(m.hours_logged) %></td>
+            <td class="text-nowrap"><% if m.rated? %><span class="rating-stars" title="<%= m.band.label %>"><%= stars.call(m.band.stars) %></span> <span class="score-pill band-<%= m.band.key %>"><%= m.score %></span><% else %>—<% end %></td>
+            <td>
+              <span class="verdict verdict-<%= m.verdict %>"><%= m.verdict_label %></span>
+              <% if m.rated? && m.increment.positive? %><span class="increment small">+<%= m.increment.to_s.delete_suffix(".0") %>%</span><% end %>
+              <% if m.strengths.any? || m.concerns.any? %>
+                <details class="perf-why"><summary>Why?</summary>
+                  <% if m.rated? %><div class="small text-muted mb-1">Score <%= m.score %> · <%= m.band.label %><% if performance[:median_score] %> · team median <%= performance[:median_score] %><% end %></div><% end %>
+                  <ul class="list-unstyled small mb-0"><% m.strengths.each do |t| %><li class="text-success">✓ <%= t %></li><% end %><% m.concerns.each do |t| %><li class="text-danger">! <%= t %></li><% end %></ul>
+                </details>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table></div>
+  </div>
+
+  <details class="perf-method small text-muted mb-3">
+    <summary>How the score is calculated</summary>
+    <p class="mt-2 mb-1">Score (0–100) is a weighted average of: <strong>Delivery</strong> 35% (finished ÷ assigned), <strong>On-time</strong> 25% (finished by due date), <strong>Quality</strong> 20% (100 − % of tickets sent back by QA or the reporter), <strong>Estimates</strong> 10% (how close actual dev hours were to the estimate), and <strong>Ownership</strong> 10% (100 − % of open tickets past due). A part with no data is left out and the others are scaled up.</p>
+    <p class="mb-1">Bands: 85+ Outstanding ★5 · 70+ Strong ★4 · 55+ Meets expectations ★3 · 40+ Needs improvement ★2 · below 40 At risk ★1. “Recommend for promotion” needs 85+, at least 5 finished tickets, 80%+ on time and at most one overdue ticket. People with fewer than <%= Reports::Performance::MIN_TICKETS %> tickets are not rated. Tickets on a status named hold, blocked or waiting count as <em>On hold</em>.</p>
+    <p class="mb-0">This is only what the tickets show. Weigh it with peer feedback, code quality, mentoring and the difficulty of the work before deciding on a promotion or raise.</p>
+  </details>
+</section>

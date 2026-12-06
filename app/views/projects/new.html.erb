@@ -1,0 +1,4 @@
+<% content_for :title, "New project" %>
+<% breadcrumbs ["Projects", projects_path], ["New project"] %>
+<%= page_header "Create project" %>
+<%= render "form", project: @project, manager_options: @manager_options %>

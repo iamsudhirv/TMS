@@ -1,0 +1,15 @@
+<% content_for :title, "Invite member" %>
+<% breadcrumbs ["Members", members_path], ["Invite"] %>
+<%= page_header "Invite a member", subtitle: "They'll receive an email with a link valid for 7 days." %>
+<div class="card card-narrow-sm"><div class="card-body">
+  <%= form_with model: @invitation, url: invitations_path do |f| %>
+    <%= render "shared/form_errors", record: @invitation %>
+    <div class="mb-3"><%= f.label :email, class: "form-label" %><%= f.email_field :email, class: "form-control", required: true, autofocus: true %></div>
+    <div class="mb-3">
+      <%= f.label :role_id, "Role", class: "form-label" %>
+      <%= f.collection_select :role_id, @roles, :id, :name, { selected: @roles.find_by(key: "team_member")&.id }, class: "form-select" %>
+    </div>
+    <%= f.submit "Send invitation", class: "btn btn-primary" %>
+    <%= link_to "Cancel", members_path, class: "btn btn-link" %>
+  <% end %>
+</div></div>

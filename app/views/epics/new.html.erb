@@ -1,0 +1,4 @@
+<% content_for :title, "New #{epic_label.downcase}" %>
+<% breadcrumbs ["Projects", projects_path], [@project.name, project_path(@project)], [epics_label, project_epics_path(@project)], ["New"] %>
+<%= page_header "New #{epic_label.downcase}", subtitle: "Group related work into one goal in #{@project.name} (#{@project.code})" %>
+<%= render "form", epic: @epic, project: @project, url: project_epics_path(@project), guide: true %>

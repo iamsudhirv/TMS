@@ -1,0 +1,80 @@
+@import "variables";
+@import "bootstrap";
+
+// Utilities such as .d-flex use display: … !important, which would beat the `hidden` attribute. Declared after Bootstrap so `hidden` always wins.
+[hidden] { display: none !important; }
+
+// Fonts load from Google Fonts (layouts/_fonts.html.erb); <html data-font="…"> picks the family through --app-font.
+:root, [data-bs-theme=light] { --app-font: #{$font-family-sans-serif}; --bs-body-font-family: var(--app-font); }
+@each $key, $family in $ui-fonts { html[data-font="#{$key}"] { --app-font: "#{$family}", #{$font-fallback}; } }
+.font-options { display: grid; gap: .5rem; }
+.font-option { display: grid; grid-template-columns: auto 10rem 1fr; align-items: center; gap: .75rem; padding: .6rem .85rem; border: 1px solid var(--border-soft); border-radius: var(--radius); cursor: pointer; margin: 0;
+  transition: border-color .12s ease, background .12s ease; &:hover { background: var(--brand-50); }
+  &:has(input:checked) { border-color: var(--brand-500); background: var(--brand-50); box-shadow: 0 0 0 .15rem rgba(99, 102, 241, .15); }
+  .font-name { font-weight: 700; color: var(--brand-800); } .font-sample { color: #4a4f72; font-size: .95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @media (max-width: 575px) { grid-template-columns: auto 1fr; .font-sample { grid-column: 1 / -1; } } }
+@each $key, $family in $ui-fonts { .font-option[data-font="#{$key}"], .font-row[data-font="#{$key}"] { font-family: "#{$family}", #{$font-fallback}; } }
+// Text size / weight (Fonts page default, Preferences override): <html data-size="…" data-weight="…">.
+$type-sizes: (small: 87.5%, default: 100%, large: 112.5%, xlarge: 125%);
+$type-weights: (regular: 400, medium: 500, semibold: 600);
+@each $key, $pct in $type-sizes { html[data-size="#{$key}"] { font-size: $pct; } .type-preview[data-size="#{$key}"] { font-size: calc(#{$pct} * .9); } }
+@each $key, $weight in $type-weights { html[data-weight="#{$key}"] body { font-weight: $weight; } .type-preview[data-weight="#{$key}"] { font-weight: $weight; } }
+.type-preview { padding: 1rem; border: 1px solid var(--border-soft); border-radius: var(--radius); background: #fff; line-height: 1.5; .type-preview-title { font-weight: 700; font-size: 1.15em; margin-bottom: .25rem; } }
+body { font-family: var(--app-font); font-optical-sizing: auto; }
+button, input, select, textarea { font-family: inherit; }
+
+:root {
+  --brand-50: #{$brand-50};
+  --brand-100: #{$brand-100};
+  --brand-200: #{$brand-200};
+  --brand-300: #{$brand-300};
+  --brand-400: #{$brand-400};
+  --brand-500: #{$brand-500};
+  --brand-600: #{$brand-600};
+  --brand-800: #{$brand-800};
+  --brand-950: #{$brand-950};
+  --brand-gradient: #{$brand-gradient};
+  --radius: #{$radius};
+  --app-bg: #{$app-bg};
+  --border-soft: #{$border-soft};
+  --text-muted: #{$text-muted};
+  --sidebar-width: #{$sidebar-width};
+  --sidebar-width-collapsed: #{$sidebar-width-collapsed};
+  --topbar-height: #{$topbar-height};
+}
+
+@import "vendor/highcharts";
+// Highcharts runs in styled mode (no inline styles, CSP-safe); its colours come from these variables.
+:root {
+  --highcharts-color-0: #4f46e5; --highcharts-color-1: #2f80ff; --highcharts-color-2: #059669; --highcharts-color-3: #f59e0b; --highcharts-color-4: #8b5cf6;
+  --highcharts-color-5: #e11d48; --highcharts-color-6: #0d9488; --highcharts-color-7: #f97316; --highcharts-color-8: #94a3b8; --highcharts-color-9: #38bdf8;
+  --highcharts-background-color: transparent;
+  --highcharts-neutral-color-100: #1e1b4b; --highcharts-neutral-color-80: #2b2f4a; --highcharts-neutral-color-60: #62688a; --highcharts-neutral-color-40: #9aa0bd;
+  --highcharts-neutral-color-20: #d5d8e8; --highcharts-neutral-color-10: #e8eaf3; --highcharts-neutral-color-5: #f3f4fb; --highcharts-neutral-color-3: #f8f9ff;
+  --highcharts-highlight-color-100: #4f46e5; --highcharts-highlight-color-80: #6366f1; --highcharts-highlight-color-60: #818cf8; --highcharts-highlight-color-20: #c7d2fe; --highcharts-highlight-color-10: #e0e7ff;
+  color-scheme: light;
+}
+.highcharts-container, .highcharts-root { font-family: var(--app-font); }
+.highcharts-point { stroke-width: 0; }
+.highcharts-pie-series .highcharts-data-label text { fill: #fff; font-weight: 700; stroke: none; }
+.highcharts-pie-series .highcharts-data-label text tspan { stroke: none; fill: #fff; }
+.highcharts-credits { opacity: .55; }
+.highcharts-pie-series .highcharts-point { stroke: #fff; stroke-width: 2px; }
+.highcharts-column-series .highcharts-point, .highcharts-bar-series .highcharts-point { rx: 4px; }
+
+@import "layouts/shell";
+@import "components/buttons";
+@import "components/cards";
+@import "components/forms";
+@import "components/tables";
+@import "components/badges";
+@import "components/task_page";
+@import "components/timesheet";
+@import "components/epic_form";
+@import "components/misc";
+@import "pages/auth";
+@import "pages/landing";
+@import "pages/pricing";
+
+// No link is underlined anywhere (also covers Bootstrap helpers and rendered Markdown).
+a, a:hover, a:focus, a:active, .link-underline, .text-decoration-underline { text-decoration: none !important; }

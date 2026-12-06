@@ -1,0 +1,21 @@
+<turbo-frame id="task_uploads">
+  <% active = @uploads.any?(&:active?) %>
+  <% if @uploads.any? %>
+    <ul class="upload-status-list" data-controller="upload-poll" data-upload-poll-active-value="<%= active %>">
+      <% @uploads.each do |upload| %>
+        <li class="upload-status upload-<%= upload.status %>">
+          <%= icon(upload.failed? ? "triangle-alert" : "rotate-ccw", size: 16) %>
+          <span class="upload-name"><%= upload.filename %></span>
+          <% if upload.failed? %>
+            <span class="upload-error"><%= upload.error %></span>
+            <%= button_to icon("x", size: 14), upload_path(upload), method: :delete, class: "btn btn-sm btn-icon btn-light-brand", form: { class: "m-0", data: { turbo_frame: "_top" } }, "aria-label": "Dismiss #{upload.filename}" %>
+          <% else %>
+            <span class="text-muted small">Processing…</span>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  <% else %>
+    <div data-controller="upload-poll" data-upload-poll-active-value="false"></div>
+  <% end %>
+</turbo-frame>

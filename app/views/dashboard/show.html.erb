@@ -1,0 +1,105 @@
+<% content_for :title, "Dashboard" %>
+<% o = @overview %>
+<% k = o[:kpis] %>
+<%= page_header "Welcome, #{current_user.first_name}", subtitle: "#{current_organization.name} · #{Time.zone.now.strftime(current_organization.date_format)} · #{current_membership&.role&.name || 'Platform admin'}" %>
+
+<%# ---- my work ---- %>
+<div class="my-work">
+  <span class="my-work-title">My work</span>
+  <%= link_to my_tasks_path, class: "my-chip" do %><strong><%= o[:mine][:open] %></strong> open<% end %>
+  <%= link_to my_tasks_path, class: "my-chip #{'danger' if o[:mine][:overdue].positive?}" do %><strong><%= o[:mine][:overdue] %></strong> overdue<% end %>
+  <%= link_to my_tasks_path(sort: "due"), class: "my-chip" do %><strong><%= o[:mine][:due_soon] %></strong> due in 7 days<% end %>
+  <% if @pending_invitations_count&.positive? %><%= link_to members_path, class: "my-chip" do %><strong><%= @pending_invitations_count %></strong> pending invitations<% end %><% end %>
+</div>
+
+<%# ---- KPIs ---- %>
+<div class="kpi-grid">
+  <% [ [ "Open tasks", number_with_delimiter(k[:open]), "#{pluralize(k[:total_projects], 'project')} · #{pluralize(k[:members], 'member')}", "list-checks", "indigo", nil ],
+       [ "Overdue", number_with_delimiter(k[:overdue]), "#{k[:overdue_share]}% of open tasks", "triangle-alert", "rose", nil ],
+       [ "Done this week", number_with_delimiter(k[:done_this_week]), trend(k[:done_this_week], k[:done_last_week]), "check", "emerald", :raw ],
+       [ "Avg. days to complete", k[:cycle_days] || "—", k[:on_time_rate] ? "#{k[:on_time_rate]}% delivered on time (30d)" : "last 30 days", "clock", "amber", nil ],
+       [ "Hours this week", k[:hours_this_week], trend(k[:hours_this_week], k[:hours_last_week], unit: "h"), "timer", "violet", :raw ],
+       [ "Active projects", k[:active_projects], "of #{k[:total_projects]} total", "folder-kanban", "blue", nil ] ].each do |label, value, sub, ic, tone, raw| %>
+    <div class="kpi-card tone-<%= tone %>-card">
+      <span class="kpi-icon nav-icon tone-<%= tone %>"><%= icon ic, size: 20 %></span>
+      <div class="kpi-body"><div class="kpi-label"><%= label %></div><div class="kpi-value"><%= value %></div><div class="kpi-sub"><%= sub %></div></div>
+    </div>
+  <% end %>
+</div>
+
+<%# ---- charts ---- %>
+<div class="row g-3 mb-3">
+  <div class="col-lg-4"><%= render "reports/chart", title: "Tasks by status", type: "doughnut", labels: o[:by_status][:by_status].map { |x| x[:label] }, datasets: [ { label: "Tasks", data: o[:by_status][:by_status].map { |x| x[:value] }, colorIndexes: status_color_indexes(o[:by_status][:by_status]) } ] %></div>
+  <div class="col-lg-8"><%= render "reports/chart", title: "Throughput · created vs completed (8 weeks)", type: "line", labels: o[:by_status][:weekly].map { |x| x[:label] },
+    datasets: [ { label: "Created", data: o[:by_status][:weekly].map { |x| x[:created] } }, { label: "Completed", data: o[:by_status][:weekly].map { |x| x[:completed] }, colorIndex: 2 } ] %></div>
+  <div class="col-md-6 col-xl-4"><%= render "reports/chart", title: "Open tasks by priority", type: "bar", labels: o[:priority].map { |x| x[:label] },
+    datasets: [ { label: "Open tasks", data: o[:priority].map { |x| x[:value] }, colorIndexes: [ 5, 3, 1, 8 ] } ] %></div>
+  <div class="col-md-6 col-xl-4"><%= render "reports/chart", title: "Workload · open tasks per person", type: "bar", horizontal: true, labels: o[:workload].map { |x| x[:label] }, datasets: [ { label: "Open tasks", data: o[:workload].map { |x| x[:value] } } ] %></div>
+  <div class="col-md-6 col-xl-4"><%= render "reports/chart", title: "Overdue ageing", type: "bar", labels: o[:aging].map { |x| x[:label] },
+    datasets: [ { label: "Overdue tasks", data: o[:aging].map { |x| x[:value] }, colorIndexes: [ 3, 7, 5, 5 ] } ] %></div>
+</div>
+
+<%# ---- MIS tables ---- %>
+<div class="row g-3 mb-3">
+  <div class="col-xl-7"><div class="card h-100"><div class="card-header d-flex justify-content-between align-items-center"><span>Project health</span><%= link_to "All projects", projects_path, class: "small" %></div>
+    <% if o[:project_health].any? %>
+      <div class="table-responsive"><table class="table data-table mb-0">
+        <thead><tr><th>Project</th><th class="text-end">Tasks</th><th class="text-end">Overdue</th><th class="col-progress">Progress</th><th>Due</th><th>Health</th></tr></thead>
+        <tbody><% o[:project_health].each do |r| %>
+          <tr><td><%= link_to r[:project].name, project_path(r[:project]), class: "fw-medium link-plain" %> <span class="text-muted small"><%= r[:project].code %></span></td>
+            <td class="text-end"><%= number_with_delimiter(r[:total]) %></td>
+            <td class="text-end <%= 'text-danger fw-semibold' if r[:overdue].positive? %>"><%= number_with_delimiter(r[:overdue]) %></td>
+            <td><%= progress_bar r[:percent] %></td>
+            <td class="<%= 'text-danger' if r[:project].overdue? %>"><%= format_org_date r[:project].due_date %></td>
+            <td><%= health_badge r[:health] %></td></tr>
+        <% end %></tbody></table></div>
+    <% else %><%= render "shared/empty_state", icon: "folder-kanban", title: "No open projects", body: "Project health appears here once you have projects with tasks." %><% end %>
+  </div></div>
+  <div class="col-xl-5"><%= render "reports/chart", title: "Hours logged · last 14 days", type: "bar", labels: o[:hours_by_day].map { |x| x[:label] }, datasets: [ { label: "Hours", data: o[:hours_by_day].map { |x| x[:value] } } ] %></div>
+</div>
+
+<div class="row g-3 mb-3">
+  <% if @can_report %>
+    <div class="col-xl-7"><div class="card h-100"><div class="card-header">Team performance · last 30 days</div>
+      <% if o[:team].any? %>
+        <div class="table-responsive"><table class="table data-table mb-0">
+          <thead><tr><th>Person</th><th class="text-end">Open</th><th class="text-end">Overdue</th><th class="text-end">Completed</th><th class="text-end">Hours</th></tr></thead>
+          <tbody><% o[:team].each do |r| %>
+            <tr><td><div class="d-flex align-items-center gap-2"><%= avatar r[:user], size: "sm" %><%= r[:user].full_name %></div></td>
+              <td class="text-end"><%= r[:open] %></td><td class="text-end <%= 'text-danger fw-semibold' if r[:overdue].positive? %>"><%= r[:overdue] %></td>
+              <td class="text-end"><%= r[:done_30d] %></td><td class="text-end"><%= r[:hours_30d] %></td></tr>
+          <% end %></tbody></table></div>
+      <% else %><%= render "shared/empty_state", icon: "users", title: "No assignments yet", body: "Assign tasks to see team performance." %><% end %>
+    </div></div>
+  <% end %>
+  <div class="<%= @can_report ? 'col-xl-5' : 'col-12' %>"><div class="card h-100"><div class="card-header">Upcoming deadlines · next 7 days</div>
+    <% if o[:upcoming].any? %>
+      <ul class="list-group list-group-flush"><% o[:upcoming].each do |t| %>
+        <li class="list-group-item d-flex align-items-center gap-2"><span class="task-key"><%= t.key %></span><%= link_to t.title.truncate(42), task_path(t), class: "task-title-link flex-grow-1" %>
+          <span class="small text-muted text-nowrap"><%= format_org_date t.due_date %></span></li>
+      <% end %></ul>
+    <% else %><%= render "shared/empty_state", icon: "calendar-days", title: "Nothing due this week", body: "Upcoming deadlines will be listed here." %><% end %>
+  </div></div>
+</div>
+
+<div class="row g-3">
+  <div class="col-xl-7"><div class="card h-100"><div class="card-header d-flex justify-content-between align-items-center"><span>Needs attention · overdue tasks</span><%= link_to "Calendar", calendar_path, class: "small" %></div>
+    <% if o[:attention].any? %>
+      <div class="table-responsive"><table class="table data-table mb-0">
+        <thead><tr><th>Task</th><th>Project</th><th>Assignee</th><th class="text-end">Overdue</th></tr></thead>
+        <tbody><% o[:attention].each do |t| %>
+          <tr><td><span class="task-key"><%= t.key %></span> <%= link_to t.title.truncate(44), task_path(t), class: "task-title-link" %></td>
+            <td class="text-muted"><%= t.project.code %></td>
+            <td><div class="avatar-stack"><% t.assignees.each { |u| concat avatar(u, size: "sm") } %></div><% if t.assignees.empty? %><span class="text-muted small">Unassigned</span><% end %></td>
+            <td class="text-end text-danger fw-semibold"><%= days_overdue(t) %>d</td></tr>
+        <% end %></tbody></table></div>
+    <% else %><%= render "shared/empty_state", icon: "check", title: "Nothing is overdue", body: "Great — all open tasks are within their dates." %><% end %>
+  </div></div>
+  <% if @recent_activity %>
+    <div class="col-xl-5"><div class="card h-100"><div class="card-header d-flex justify-content-between align-items-center"><span>Recent activity</span><%= link_to "Audit log", activity_logs_path, class: "small" %></div>
+      <% if @recent_activity.any? %>
+        <ul class="list-group list-group-flush"><% @recent_activity.each do |log| %><li class="list-group-item"><%= render "activity_logs/entry", log: log %></li><% end %></ul>
+      <% else %><%= render "shared/empty_state", icon: "file-text", title: "No activity to show", body: "Changes will appear here as they happen." %><% end %>
+    </div></div>
+  <% end %>
+</div>

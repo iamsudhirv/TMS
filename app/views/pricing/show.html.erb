@@ -1,0 +1,107 @@
+<% content_for :title, "Pricing" %>
+<% content_for :description, "Simple per-member pricing for Tasku. Start free, upgrade when your team grows: Pro, Business and Enterprise plans for projects, sprints, Gantt, time tracking and reports." %>
+<%= render "shared/landing_nav", current: :pricing %>
+
+<main>
+  <section class="pricing-hero">
+    <div class="landing-container text-center">
+      <span class="hero-badge fade-up"><%= icon "tag", size: 14 %> Pricing</span>
+      <h1 class="fade-up delay-1">Simple pricing that <span class="gradient-text">grows with your team</span></h1>
+      <p class="lead fade-up delay-2">Start free. Upgrade when you need Gantt, sprints, time tracking, custom roles or an audit log. Pay per member, never per project.</p>
+
+      <div class="billing-switch fade-up delay-3" role="group" aria-label="Billing period" data-controller="billing-toggle" data-billing-toggle-active-class="is-active">
+        <button type="button" class="billing-btn" data-billing-toggle-target="button" data-period="monthly" aria-pressed="false" data-action="billing-toggle#select">Monthly</button>
+        <button type="button" class="billing-btn is-active" data-billing-toggle-target="button" data-period="yearly" aria-pressed="true" data-action="billing-toggle#select">Yearly <span class="billing-save">Save up to <%= pricing_max_saving %>%</span></button>
+      </div>
+    </div>
+  </section>
+
+  <section class="pricing-plans" id="plans" data-controller="billing-toggle" data-billing-toggle-sync-value="true">
+    <div class="landing-container">
+      <div class="plan-grid">
+        <% pricing_plans.each do |plan| %>
+          <article class="plan-card <%= 'featured' if plan[:featured] %>" data-reveal>
+            <% if plan[:featured] %><span class="plan-badge">Most popular</span><% end %>
+            <h2 class="plan-name"><%= plan[:name] %></h2>
+            <p class="plan-tagline"><%= plan[:tagline] %></p>
+            <div class="plan-price">
+              <% %w[yearly monthly].each do |period| %>
+                <div data-billing-toggle-target="price" data-period="<%= period %>" <%= "hidden" if period == "monthly" %>>
+                  <span class="plan-amount"><%= pricing_amount(plan, period) %></span>
+                  <span class="plan-note"><%= pricing_period_note(plan, period) %></span>
+                </div>
+              <% end %>
+            </div>
+            <%= link_to plan[:cta], pricing_cta_path(plan), class: "btn #{plan[:featured] ? 'btn-primary' : 'btn-outline-primary'} plan-cta" %>
+            <ul class="plan-limits list-unstyled">
+              <% plan[:limits].each do |limit| %><li><%= limit %></li><% end %>
+            </ul>
+            <% if plan[:lead] %><p class="plan-lead"><%= plan[:lead] %></p><% end %>
+            <ul class="plan-features list-unstyled">
+              <% plan[:features].each do |feature| %><li><%= icon "check", size: 16 %><span><%= feature %></span></li><% end %>
+            </ul>
+          </article>
+        <% end %>
+      </div>
+      <p class="plan-footnote text-center">Prices in USD per active member. Yearly prices are shown per month and billed once a year.</p>
+    </div>
+  </section>
+
+  <section class="landing-section alt" id="compare">
+    <div class="landing-container">
+      <div class="section-head" data-reveal><span class="eyebrow">Compare plans</span><h2>Everything, side by side</h2></div>
+      <div class="compare-wrap" data-reveal>
+        <table class="compare-table">
+          <caption class="visually-hidden">Feature comparison of the Free, Pro, Business and Enterprise plans</caption>
+          <thead>
+            <tr><th scope="col"><span class="visually-hidden">Feature</span></th><% pricing_plans.each do |plan| %><th scope="col" class="<%= 'featured' if plan[:featured] %>"><%= plan[:name] %></th><% end %></tr>
+          </thead>
+          <% pricing_comparison.each do |group, rows| %>
+            <tbody>
+              <tr class="compare-group"><th scope="colgroup" colspan="5"><%= group %></th></tr>
+              <% rows.each do |label, *values| %>
+                <tr>
+                  <th scope="row"><%= label %></th>
+                  <% values.each_with_index do |value, i| %>
+                    <td class="<%= 'featured' if pricing_plans[i][:featured] %>">
+                      <% if value == true %><span class="compare-yes"><%= icon "check", size: 18 %><span class="visually-hidden">Included</span></span>
+                      <% elsif value == false %><span class="compare-no" aria-hidden="true">–</span><span class="visually-hidden">Not included</span>
+                      <% else %><%= value %><% end %>
+                    </td>
+                  <% end %>
+                </tr>
+              <% end %>
+            </tbody>
+          <% end %>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="landing-section" id="faq">
+    <div class="landing-container faq-wrap">
+      <div class="section-head" data-reveal><span class="eyebrow">Pricing FAQ</span><h2>Questions about plans and billing</h2></div>
+      <div class="accordion" id="pricingFaq" data-reveal>
+        <% pricing_faq.each_with_index do |(q, a), i| %>
+          <div class="accordion-item">
+            <h3 class="accordion-header"><button class="accordion-button <%= 'collapsed' unless i.zero? %>" type="button" data-bs-toggle="collapse" data-bs-target="#pfaq<%= i %>" aria-expanded="<%= i.zero? %>"><%= q %></button></h3>
+            <div id="pfaq<%= i %>" class="accordion-collapse collapse <%= 'show' if i.zero? %>" data-bs-parent="#pricingFaq"><div class="accordion-body"><%= a %></div></div>
+          </div>
+        <% end %>
+      </div>
+    </div>
+  </section>
+
+  <section class="landing-cta">
+    <div class="landing-container text-center" data-reveal>
+      <h2>Built for the way teams really work.</h2>
+      <p>Create your workspace in minutes. It is free until you need more.</p>
+      <div class="d-flex gap-2 justify-content-center flex-wrap">
+        <%= link_to "Create your workspace", new_registration_path, class: "btn btn-light btn-lg cta-btn" %>
+        <%= link_to "Contact sales", pricing_cta_path(pricing_plans.last), class: "btn btn-outline-light btn-lg" %>
+      </div>
+    </div>
+  </section>
+</main>
+
+<%= render "shared/landing_footer" %>

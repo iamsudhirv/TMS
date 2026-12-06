@@ -1,0 +1,10 @@
+<%# locals: task, field ("hours_required" | "start_date" | "due_date" | "priority"), label. Click the value to edit it in place; it saves on change/Enter. %>
+<% kind = { "hours_required" => "number", "start_date" => "date", "due_date" => "date", "priority" => "select" }.fetch(field) %>
+<span data-controller="cell-edit" data-cell-edit-url-value="<%= task_path(task) %>" data-cell-edit-field-value="<%= field %>" data-cell-edit-value-value="<%= kind == 'number' ? task.hours_required&.to_f : task.public_send(field) %>" data-cell-edit-label-value="<%= label %>">
+  <span class="cell-edit-display" role="button" tabindex="0" title="Click to edit <%= label.downcase %>" aria-label="Edit <%= label.downcase %> of <%= task.key %>" data-cell-edit-target="display" data-action="click->cell-edit#edit keydown.enter->cell-edit#edit keydown.space->cell-edit#edit"><span data-cell-edit-target="text"><%= task_cell_display(task, field) %></span><%= icon "pencil", size: 12 %></span>
+  <% if kind == "select" %>
+    <%= select_tag "#{field}_#{task.id}", options_for_select(Task::PRIORITIES.map { |v| [ v.humanize, v ] }, task.priority), id: nil, hidden: true, class: "form-select form-select-sm cell-edit-input", "aria-label": "#{label} of #{task.key}", data: { cell_edit_target: "input", action: "change->cell-edit#save blur->cell-edit#save keydown.esc->cell-edit#cancel" } %>
+  <% else %>
+    <input type="<%= kind %>" hidden class="form-control form-control-sm cell-edit-input <%= kind == 'number' ? 'cell-edit-number' : '' %>" <%= 'min=0 step=0.25'.html_safe if kind == "number" %> aria-label="<%= label %> of <%= task.key %>" data-cell-edit-target="input" data-action="change->cell-edit#save blur->cell-edit#save keydown.enter->cell-edit#save keydown.esc->cell-edit#cancel">
+  <% end %>
+</span>

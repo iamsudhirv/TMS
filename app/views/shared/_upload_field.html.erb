@@ -1,0 +1,31 @@
+<%# The one upload control used everywhere: drag & drop / browse, a preview of each chosen file before saving, and the
+    server (Sidekiq) does the real checking afterwards. locals: scope, field, label, accept, hint, multiple (false),
+    max_size_mb, max_files, current (attached image or nil), remove_name (checkbox param to drop the current file),
+    submit (true for a standalone form that has its own Upload button), url/form_options for that standalone form %>
+<% multiple = local_assigns.fetch(:multiple, false) %>
+<% max_files = local_assigns.fetch(:max_files, multiple ? 10 : 1) %>
+<% max_mb = local_assigns.fetch(:max_size_mb, 2) %>
+<% current = local_assigns[:current] %>
+<% input_id = "#{scope}_#{field}" %>
+<div class="upload-field" data-controller="dropzone" data-dropzone-max-size-value="<%= max_mb.megabytes %>" data-dropzone-max-files-value="<%= max_files %>">
+  <% if local_assigns[:label] %><label for="<%= input_id %>" class="form-label"><%= label %></label><% end %>
+  <div class="dropzone <%= 'dropzone-compact' unless multiple %>" data-dropzone-target="zone" data-action="click->dropzone#browse dragover->dropzone#dragover dragleave->dropzone#dragleave drop->dropzone#drop">
+    <span class="dz-icon"><%= icon "upload", size: multiple ? 26 : 20 %></span>
+    <div>
+      <div class="dz-title">Drag &amp; drop <%= multiple ? "files" : "an image" %> here, or <label for="<%= input_id %>" class="dz-browse">browse</label></div>
+      <div class="dz-hint"><%= local_assigns[:hint] || "Up to #{max_mb} MB#{" each · up to #{max_files} at a time" if multiple}" %></div>
+    </div>
+    <%= file_field_tag "#{scope}[#{field}]#{'[]' if multiple}", id: input_id, multiple: multiple, class: "dz-input", accept: local_assigns[:accept], data: { dropzone_target: "input", action: "change->dropzone#picked" } %>
+  </div>
+  <% if current&.attached? %>
+    <div class="dz-current" data-dropzone-target="current">
+      <%= image_tag image_source(current, 96), class: "dz-thumb", alt: "", width: 44, height: 44 %>
+      <span>Current image — choose a new one to replace it.</span>
+      <% if local_assigns[:remove_name] %><span class="form-check ms-auto mb-0"><%= check_box_tag local_assigns[:remove_name], "1", false, class: "form-check-input" %> <%= label_tag local_assigns[:remove_name], "Remove", class: "form-check-label" %></span><% end %>
+    </div>
+  <% end %>
+  <ul class="dz-list" data-dropzone-target="list" aria-live="polite"></ul>
+  <% if local_assigns[:submit] %>
+    <div class="dz-footer"><span class="dz-summary" data-dropzone-target="summary"></span><button type="submit" class="btn btn-primary" data-dropzone-target="submit" data-action="click->dropzone#submitting" disabled>Upload</button></div>
+  <% end %>
+</div>

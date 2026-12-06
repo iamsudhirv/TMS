@@ -1,0 +1,34 @@
+<% content_for :title, "Search" %>
+<% breadcrumbs ["Search"] %>
+<%= page_header "Search", subtitle: (@query.present? ? "Results for “#{@query}”" : "Find projects, tasks, comments and people.") %>
+<%= form_with url: search_path, method: :get, class: "mb-3 d-flex gap-2", role: "search" do %>
+  <%= search_field_tag :q, @query, class: "form-control", placeholder: "Search…", autofocus: true, minlength: 2, maxlength: 100, "aria-label": "Search" %>
+  <%= submit_tag "Search", class: "btn btn-primary", name: nil %>
+<% end %>
+<% if @query.present? && @query.length < 2 %>
+  <p class="text-muted">Type at least 2 characters.</p>
+<% elsif @results.any? %>
+  <% if @results.values.all?(&:empty?) %>
+    <%= render "shared/empty_state", icon: "search", title: "No results", body: "Try a different word or a task key such as #{@project&.code || 'PRJ'}-12." %>
+  <% end %>
+  <% if @results[:projects]&.any? %>
+    <div class="card mb-3"><div class="card-header">Projects</div><ul class="list-group list-group-flush">
+      <% @results[:projects].each do |p| %><li class="list-group-item"><%= link_to p.name, project_path(p) %> <span class="text-muted small"><%= p.code %></span> <%= project_status_badge p.status %></li><% end %>
+    </ul></div>
+  <% end %>
+  <% if @results[:tasks]&.any? %>
+    <div class="card mb-3"><div class="card-header">Tasks</div><ul class="list-group list-group-flush">
+      <% @results[:tasks].each do |t| %><li class="list-group-item"><span class="task-key"><%= t.key %></span> <%= link_to t.title, task_path(t) %> <%= task_status_badge t.task_status %> <span class="text-muted small"><%= t.project.name %></span></li><% end %>
+    </ul></div>
+  <% end %>
+  <% if @results[:comments]&.any? %>
+    <div class="card mb-3"><div class="card-header">Comments</div><ul class="list-group list-group-flush">
+      <% @results[:comments].each do |c| %><li class="list-group-item"><strong><%= c.user.full_name %></strong> on <%= link_to c.task.key, task_path(c.task, anchor: "comment_#{c.id}") %>: <span class="text-muted"><%= c.body.truncate(140) %></span></li><% end %>
+    </ul></div>
+  <% end %>
+  <% if @results[:people]&.any? %>
+    <div class="card mb-3"><div class="card-header">People</div><ul class="list-group list-group-flush">
+      <% @results[:people].each do |u| %><li class="list-group-item d-flex align-items-center gap-2"><%= avatar u, size: "sm" %><%= u.full_name %> <span class="text-muted small">@<%= u.username %></span></li><% end %>
+    </ul></div>
+  <% end %>
+<% end %>

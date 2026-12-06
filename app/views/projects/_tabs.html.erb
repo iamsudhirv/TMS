@@ -1,0 +1,17 @@
+<ul class="nav nav-tabs mb-3 flex-nowrap overflow-auto">
+  <li class="nav-item"><%= link_to "Overview", project_path(project), class: "nav-link #{'active' if current == :overview}" %></li>
+  <li class="nav-item"><%= link_to project_tasks_path(project), class: "nav-link #{'active' if current == :tasks}" do %>Tasks <span class="tab-count"><%= number_with_delimiter(Task.where(project_id: project.id).count) %></span><% end %></li>
+  <li class="nav-item"><%= link_to epic_tab_label(project), project_epics_path(project), class: "nav-link #{'active' if current == :epics}" %></li>
+  <li class="nav-item"><%= link_to "Sprints", project_sprints_path(project), class: "nav-link #{'active' if current == :sprints}" %></li>
+  <li class="nav-item"><%= link_to "Board", project_board_path(project), class: "nav-link #{'active' if current == :board}" %></li>
+  <li class="nav-item"><%= link_to "Calendar", project_calendar_path(project), class: "nav-link #{'active' if current == :calendar}" %></li>
+  <li class="nav-item"><%= link_to "Gantt", project_gantt_path(project), class: "nav-link #{'active' if current == :gantt}" %></li>
+  <% if policy_context.can?("reports.view") %>
+    <li class="nav-item"><%= link_to "Reports", project_report_path(project), class: "nav-link #{'active' if current == :reports}" %></li>
+  <% end %>
+  <li class="nav-item"><%= link_to "Members", project_members_path(project), class: "nav-link #{'active' if current == :members}" %></li>
+  <li class="nav-item"><%= link_to "Activity", activity_project_path(project), class: "nav-link #{'active' if current == :activity}" %></li>
+  <% if policy(project).update? %>
+    <li class="nav-item"><%= link_to "Settings", edit_project_path(project), class: "nav-link #{'active' if current == :settings}" %></li>
+  <% end %>
+</ul>

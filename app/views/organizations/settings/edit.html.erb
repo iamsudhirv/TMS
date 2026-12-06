@@ -1,0 +1,107 @@
+<% content_for :title, "Organization settings" %>
+<% breadcrumbs ["Organization", organization_path], ["Settings"] %>
+<% o = @organization %>
+<%= page_header "Organization settings", subtitle: "Company details, regional formats, work defaults and rules for #{o.name}." %>
+
+<%= form_with model: o, url: organizations_settings_path, method: :patch do |f| %>
+  <%= render "shared/form_errors", record: o %>
+  <div class="row g-3 task-form-layout">
+    <div class="col-xl-8">
+
+      <section class="form-card"><h2 class="form-section-title"><%= icon "building-2", size: 18 %>Company details</h2><p class="form-section-hint">Shown on the Organization page. Used on invoices and reports you share.</p>
+        <div class="row g-3">
+          <div class="col-md-8"><%= f.label :legal_name, "Legal / registered name", class: "form-label" %><%= f.text_field :legal_name, class: "form-control", maxlength: 120, placeholder: o.name %></div>
+          <div class="col-md-4"><%= f.label :company_size, "Company size", class: "form-label" %><%= f.select :company_size, Organization::COMPANY_SIZES.map { |s| [ "#{s} people", s ] }, { include_blank: "Not set" }, class: "form-select" %></div>
+          <div class="col-md-4"><%= f.label :tax_id, "Tax ID (GST / VAT / EIN)", class: "form-label" %><%= f.text_field :tax_id, class: "form-control", maxlength: 40 %></div>
+          <div class="col-md-4"><%= f.label :registration_number, "Registration number", class: "form-label" %><%= f.text_field :registration_number, class: "form-control", maxlength: 40 %></div>
+          <div class="col-md-4"><%= f.label :founded_year, "Founded", class: "form-label" %><%= f.number_field :founded_year, class: "form-control", min: 1800, max: Date.current.year, placeholder: "e.g. 2018" %></div>
+          <div class="col-md-6"><%= f.label :fiscal_year_start_month, "Financial year starts in", class: "form-label" %><%= f.select :fiscal_year_start_month, Organization::MONTHS.each_with_index.map { |m, i| [ m, i + 1 ] }, { include_blank: "Not set" }, class: "form-select" %></div>
+          <div class="col-md-6"><%= f.label :support_email, "Support / billing email", class: "form-label" %><%= f.email_field :support_email, class: "form-control", placeholder: "support@yourcompany.com" %></div>
+        </div>
+      </section>
+
+      <section class="form-card"><h2 class="form-section-title"><%= icon "calendar-days", size: 18 %>Regional formats</h2><p class="form-section-hint">How dates, times, weeks and money appear for everyone in the organization.</p>
+        <div class="row g-3">
+          <div class="col-md-6"><%= f.label :time_zone, class: "form-label" %><%= f.select :time_zone, ActiveSupport::TimeZone.all.map { |z| [ z.to_s, z.name ] }, {}, class: "form-select" %></div>
+          <div class="col-md-6"><%= f.label :date_format, class: "form-label" %><%= f.select :date_format, Organization::DATE_FORMATS.map { |fmt, ex| [ ex, fmt ] }, {}, class: "form-select" %></div>
+          <div class="col-md-4"><%= f.label :time_format, "Time format", class: "form-label" %><%= f.select :time_format, Organization::TIME_FORMATS.map { |k, v| [ v, k ] }, { selected: o.time_format_24h? ? "24" : "12" }, class: "form-select" %></div>
+          <div class="col-md-4"><%= f.label :week_start, "Week starts on", class: "form-label" %><%= f.select :week_start, Organization::WEEK_STARTS.map { |k, v| [ v, k ] }, { selected: o.week_start_day }, class: "form-select" %>
+            <div class="form-text">Calendars, timesheets and weekly charts.</div></div>
+          <div class="col-md-4"><%= f.label :currency, class: "form-label" %><%= f.select :currency, Organization::CURRENCIES.map { |code, (name, symbol)| [ "#{code} — #{name} (#{symbol.strip})", code ] }, { selected: o.currency_code }, class: "form-select" %>
+            <div class="form-text">Project budgets.</div></div>
+        </div>
+      </section>
+
+      <section class="form-card"><h2 class="form-section-title"><%= icon "clock", size: 18 %>Working schedule</h2><p class="form-section-hint">Used for the "Open now" badge and planning.</p>
+        <div class="row g-3">
+          <div class="col-12">
+            <label class="form-label d-block">Working days</label>
+            <% Organization::WEEKDAYS.each_with_index do |day, i| %>
+              <div class="form-check form-check-inline">
+                <%= check_box_tag "organization[working_days][]", i, o.working_days.include?(i), id: "day_#{i}", class: "form-check-input" %>
+                <%= label_tag "day_#{i}", day, class: "form-check-label" %>
+              </div>
+            <% end %>
+            <%= hidden_field_tag "organization[working_days][]", "" %>
+            <%= field_errors o, :working_days %>
+          </div>
+          <div class="col-md-6"><%= f.label :working_hours_start, "Day starts", class: "form-label" %><%= f.time_field :working_hours_start, class: "form-control" %></div>
+          <div class="col-md-6"><%= f.label :working_hours_end, "Day ends", class: "form-label" %><%= f.time_field :working_hours_end, class: "form-control" %></div>
+        </div>
+      </section>
+
+      <section class="form-card"><h2 class="form-section-title"><%= icon "layers", size: 18 %>Naming</h2><p class="form-section-hint">Call the levels of work whatever your team says — Epic, Module, Feature, Theme…</p>
+        <div class="row g-3">
+          <div class="col-md-6"><%= f.label :epic_label, "Epic name (singular)", class: "form-label" %><%= f.text_field :epic_label, value: o.epic_label, maxlength: 30, class: "form-control", placeholder: "Epic" %></div>
+          <div class="col-md-6"><%= f.label :epic_label_plural, "Epic name (plural)", class: "form-label" %><%= f.text_field :epic_label_plural, value: o.settings.to_h["epic_label_plural"], maxlength: 30, class: "form-control", placeholder: o.epic_label.pluralize %><div class="form-text">Leave empty to use “<%= o.epic_label.pluralize %>”.</div></div>
+          <div class="col-md-6"><%= f.label :story_label, "Story name (singular)", class: "form-label" %><%= f.text_field :story_label, value: o.story_label, maxlength: 30, class: "form-control", placeholder: "Story" %><div class="form-text">The item between a <%= o.epic_label.downcase %> and its tasks.</div></div>
+          <div class="col-md-6"><%= f.label :story_label_plural, "Story name (plural)", class: "form-label" %><%= f.text_field :story_label_plural, value: o.settings.to_h["story_label_plural"], maxlength: 30, class: "form-control", placeholder: o.story_label.pluralize %></div>
+        </div>
+      </section>
+
+      <section class="form-card"><h2 class="form-section-title"><%= icon "list-checks", size: 18 %>Work defaults &amp; rules</h2><p class="form-section-hint">Pre-fill new work and decide what a task or project must have.</p>
+        <div class="row g-3">
+          <div class="col-md-6"><%= f.label :default_task_priority, "Default task priority", class: "form-label" %><%= f.select :default_task_priority, Task::PRIORITIES.map { |p| [ p.humanize, p ] }, { selected: o.default_priority }, class: "form-select" %></div>
+          <div class="col-md-6"><%= f.label :default_project_visibility, "Default project visibility", class: "form-label" %><%= f.select :default_project_visibility, [ [ "Everyone in the organization", "organization" ], [ "Project members only", "private" ] ], { selected: o.default_visibility }, class: "form-select" %></div>
+          <div class="col-12">
+            <div class="form-check form-switch mb-2"><%= f.check_box :require_due_date, { checked: o.require_due_date?, class: "form-check-input", role: "switch" }, "true", "false" %><%= f.label :require_due_date, "Require a due date on new tasks", class: "form-check-label" %></div>
+            <div class="form-check form-switch"><%= f.check_box :require_hours_required, { checked: o.require_hours_required?, class: "form-check-input", role: "switch" }, "true", "false" %><%= f.label :require_hours_required, "Require “hours required” on new tasks", class: "form-check-label" %></div>
+            <div class="form-text mt-1">Applies when creating tasks in the form. Existing tasks are never affected.</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="form-card"><h2 class="form-section-title"><%= icon "bell", size: 18 %>Notifications &amp; data</h2><p class="form-section-hint">Reminders and how long background exports are kept.</p>
+        <div class="row g-3">
+          <div class="col-12"><div class="form-check form-switch"><%= f.check_box :due_reminders, { checked: o.due_reminders?, class: "form-check-input", role: "switch" }, "true", "false" %><%= f.label :due_reminders, "Send daily due-soon and overdue reminders", class: "form-check-label" %></div>
+            <div class="form-text">Assignees are notified once a day. People can still turn individual emails off in their preferences.</div></div>
+          <div class="col-md-4"><%= f.label :export_retention_days, "Keep exports for (days)", class: "form-label" %><%= f.number_field :export_retention_days, class: "form-control", min: 1, max: 30, value: o.retention_days %></div>
+        </div>
+      </section>
+
+      <div class="form-actions"><%= f.submit "Save settings", class: "btn btn-primary" %> <%= link_to "Cancel", organization_path, class: "btn btn-link" %></div>
+    </div>
+
+    <aside class="col-xl-4"><div class="form-side">
+      <section class="form-card"><h2 class="form-section-title"><%= icon "info", size: 18 %>Right now</h2>
+        <dl class="project-details mb-0">
+          <div><dt>Date</dt><dd><%= Organization::DATE_FORMATS[o.date_format] %></dd></div>
+          <div><dt>Time</dt><dd><%= Time.current.in_time_zone(o.time_zone).strftime(o.time_format_24h? ? "%H:%M" : "%-I:%M %p") %> <small class="text-muted"><%= o.time_zone %></small></dd></div>
+          <div><dt>Week starts</dt><dd><%= o.week_start_name %></dd></div>
+          <div><dt>Money</dt><dd><%= number_to_currency(1250000, unit: o.currency_symbol, precision: 0, format: "%u%n") %> <small class="text-muted"><%= o.currency_code %></small></dd></div>
+          <div><dt>Working</dt><dd><%= o.working_day_names.map { |d| d.first(3) }.join(", ") %></dd></div>
+        </dl>
+      </section>
+      <section class="form-card"><h2 class="form-section-title"><%= icon "layers", size: 18 %>What these affect</h2>
+        <ul class="affects-list">
+          <li><strong>Week start</strong> — calendar grid, timesheet weeks, weekly charts</li>
+          <li><strong>Currency</strong> — project budgets everywhere</li>
+          <li><strong>Defaults</strong> — the New task / New project forms</li>
+          <li><strong>Rules</strong> — task form validation</li>
+          <li><strong>Reminders</strong> — the daily reminder job</li>
+          <li><strong>Export retention</strong> — when generated files are deleted</li>
+        </ul>
+      </section>
+    </div></aside>
+  </div>
+<% end %>

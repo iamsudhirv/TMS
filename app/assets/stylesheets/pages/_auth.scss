@@ -1,0 +1,10 @@
+.auth-page { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  @include media-breakpoint-down(lg) { grid-template-columns: 1fr; } }
+.auth-aside { background: radial-gradient(40rem 28rem at 15% 0%, rgba(129, 140, 248, .55), transparent 60%), $brand-gradient; color: #fff; padding: 3rem; display: flex; flex-direction: column; justify-content: space-between;
+  @include media-breakpoint-down(lg) { display: none; }
+  h2 { color: #fff; font-size: 2rem; font-weight: 700; max-width: 18ch; }
+  li { margin-bottom: .6rem; display: flex; gap: .6rem; align-items: flex-start; svg { color: #fff; margin-top: 3px; flex: none; } }
+  .sidebar-brand { color: #fff; font-weight: 700; font-size: 1.2rem; display: flex; align-items: center; gap: .65rem;
+    .brand-mark { width: 42px; height: 42px; display: grid; place-items: center; filter: drop-shadow(0 4px 10px rgba(15, 12, 80, .4)); } } }
+.auth-main { display: flex; align-items: center; justify-content: center; padding: 2rem 1.25rem; background: #fff $brand-gradient-soft; }
+.auth-card { width: 100%; max-width: 440px; h1 { font-size: 1.6rem; font-weight: 700; } }

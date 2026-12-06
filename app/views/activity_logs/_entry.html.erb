@@ -1,0 +1,13 @@
+<div class="d-flex gap-2 align-items-start">
+  <%= log.user ? avatar(log.user, size: "sm") : tag.span("·", class: "avatar avatar-sm") %>
+  <div class="min-w-0">
+    <div><%= activity_summary(log) %>
+      <% if log.trackable_type == "Task" && log.action == "updated" && log.new_values["task_status_id"] && (moved_to = TaskStatus.find_by(id: log.new_values["task_status_id"])) %>
+        <span class="text-muted">· moved to <strong><%= moved_to.name %></strong></span>
+      <% elsif log.action == "updated" && (changed = log.new_values.keys.first(4)).any? %>
+        <span class="text-muted">· <%= changed.map { |k| k.humanize.downcase.delete_suffix(" id") }.join(", ") %></span>
+      <% end %>
+    </div>
+    <div class="small text-muted"><%= time_ago_in_words(log.created_at) %> ago</div>
+  </div>
+</div>

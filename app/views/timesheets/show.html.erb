@@ -1,0 +1,86 @@
+<% content_for :title, "Timesheet" %>
+<% breadcrumbs ["Timesheet"] %>
+<% export_params = request.query_parameters.slice(*Export::PARAM_KEYS).merge(kind: "timesheet", week: @week_start) %>
+<% today = Time.zone.today %>
+<% busiest_day, busiest_minutes = @day_minutes.max_by { |_, mins| mins } %>
+<% worked_days = @day_minutes.size %>
+<% peak = [ @day_minutes.values.max.to_i, 1 ].max %>
+
+<%= page_header "Timesheet", subtitle: "Time logged against tasks, week by week" do %>
+  <div class="ts-weeknav" role="group" aria-label="Choose week">
+    <%= link_to icon("chevron-left", size: 16), timesheet_path(request.query_parameters.merge(week: @week_start - 7)), class: "ts-weeknav-btn", title: "Previous week", "aria-label": "Previous week" %>
+    <span class="ts-weeknav-label"><%= icon "calendar-days", size: 15 %><%= week_range_label(@week_start) %></span>
+    <%= link_to icon("chevron-right", size: 16), timesheet_path(request.query_parameters.merge(week: @week_start + 7)), class: "ts-weeknav-btn", title: "Next week", "aria-label": "Next week" %>
+  </div>
+  <%= link_to "This week", timesheet_path(request.query_parameters.except("week")), class: "btn btn-outline-secondary" %>
+  <%= button_to exports_path, params: export_params, class: "btn btn-outline-secondary", title: "Build a CSV in the background", form: { class: "m-0" } do %><%= icon "download", size: 14 %>Export CSV<% end %>
+<% end %>
+
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-3"><div class="stat-tile"><span class="stat-icon"><%= icon "clock", size: 20 %></span><div><div class="stat-value"><%= format_duration(@total_minutes) %></div><div class="stat-label">Total logged</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="stat-tile"><span class="stat-icon"><%= icon "calendar-days", size: 20 %></span><div><div class="stat-value"><%= worked_days %> <small class="ts-unit">of 7 days</small></div><div class="stat-label">Days with time logged</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="stat-tile"><span class="stat-icon"><%= icon "bar-chart-3", size: 20 %></span><div><div class="stat-value"><%= worked_days.zero? ? "—" : format_duration(@total_minutes / worked_days) %></div><div class="stat-label">Average per active day</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="stat-tile"><span class="stat-icon"><%= icon "star", size: 20 %></span><div><div class="stat-value"><%= busiest_day ? busiest_day.strftime("%a") : "—" %></div><div class="stat-label"><%= busiest_day ? "Busiest day · #{format_duration(busiest_minutes)}" : "Busiest day" %></div></div></div></div>
+</div>
+
+<div class="card ts-week mb-3">
+  <div class="ts-week-head"><h2>This week at a glance</h2><span class="text-muted small"><%= @entry_count %> <%= "entry".pluralize(@entry_count) %></span></div>
+  <div class="ts-week-days">
+    <% @week_days.each do |day| %>
+      <% mins = @day_minutes[day] %>
+      <div class="ts-day <%= "is-today" if day == today %> <%= "is-weekend" if day.saturday? || day.sunday? %> <%= "is-empty" if mins.zero? %>">
+        <div class="ts-day-bar" title="<%= format_duration(mins) %> on <%= day.strftime('%A, %d %b') %>"><span class="ts-h-<%= ((mins * 100.0 / peak) / 5).round * 5 %>"></span></div>
+        <div class="ts-day-time"><%= mins.zero? ? "–" : format_duration(mins) %></div>
+        <div class="ts-day-name"><%= day.strftime("%a") %> <span><%= day.day %></span></div>
+      </div>
+    <% end %>
+  </div>
+</div>
+
+<div class="card">
+  <%= form_with url: timesheet_path, method: :get, class: "table-toolbar ts-filters", data: { controller: "filters" } do %>
+    <%= hidden_field_tag :week, @week_start %>
+    <% if @can_view_all %>
+      <label class="ts-filter"><span>Person</span>
+        <%= select_tag :user_id, options_for_select([ [ "Just me", "" ], [ "Everyone", "all" ] ] + @people.map { |u| [ u.full_name, u.id ] }, params[:user_id]), class: "form-select form-select-sm", data: { action: "filters#submit" } %>
+      </label>
+    <% end %>
+    <label class="ts-filter"><span>Project</span>
+      <%= select_tag :project_id, options_for_select([ [ "All projects", "" ] ] + @projects.map { |p| [ p.name, p.id ] }, params[:project_id]), class: "form-select form-select-sm", data: { action: "filters#submit" } %>
+    </label>
+    <% if @filtered %>
+      <div class="toolbar-end"><%= link_to "Clear filters", timesheet_path(week: @week_start), class: "btn btn-sm btn-link" %></div>
+    <% end %>
+  <% end %>
+
+  <% if @entries.any? %>
+    <% @by_day.sort.reverse_each do |day, entries| %>
+      <section class="ts-section">
+        <header class="ts-section-head">
+          <h3><%= day.strftime("%A") %> <span><%= format_org_date(day) %></span><% if day == today %><em class="ts-today">Today</em><% end %></h3>
+          <span class="ts-section-total"><%= format_duration(@day_minutes[day]) %><small><%= entries.size %> <%= "entry".pluralize(entries.size) %></small></span>
+        </header>
+        <ul class="ts-entries">
+          <% entries.each do |e| %>
+            <li class="ts-entry">
+              <div class="ts-entry-main">
+                <div class="ts-entry-task"><span class="task-key"><%= e.task.key %></span> <%= link_to e.task.title, task_path(e.task), class: "task-title-link" %></div>
+                <% if e.note.present? %><div class="ts-entry-note"><%= e.note %></div><% end %>
+              </div>
+              <div class="ts-entry-meta">
+                <span class="ts-project"><%= icon "folder", size: 13 %><%= e.project.name %></span>
+                <% if @can_view_all %><span class="ts-person"><%= avatar e.user, size: "sm" %><%= e.user.full_name %></span><% end %>
+              </div>
+              <div class="ts-entry-time"><%= format_duration(e.minutes) %></div>
+            </li>
+          <% end %>
+        </ul>
+      </section>
+    <% end %>
+    <%= pagination_bar @pagy %>
+  <% else %>
+    <%= render "shared/empty_state", icon: "timer", title: (@filtered ? "No time matches these filters" : "No time logged this week"), body: (@filtered ? "Try another project or person, or clear the filters." : "Start a timer or log time from any task and it will show up here.") do %>
+      <% if @filtered %><%= link_to "Clear filters", timesheet_path(week: @week_start), class: "btn btn-outline-secondary btn-sm" %><% end %>
+    <% end %>
+  <% end %>
+</div>

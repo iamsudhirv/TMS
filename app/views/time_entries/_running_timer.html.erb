@@ -1,0 +1,6 @@
+<% running = TimeEntry.running.where(user_id: current_user.id).includes(:task).first %>
+<% if running %>
+  <%= link_to task_path(running.task, anchor: "time"), class: "badge-soft badge-soft-success text-decoration-none d-inline-flex align-items-center gap-1", title: "Timer running", data: { controller: "timer", timer_started_value: running.started_at.iso8601 } do %>
+    <%= icon "timer", size: 14 %><%= running.task.key %> <span data-timer-target="display"><%= format("%d:%02d", *running.elapsed_minutes.divmod(60)) %></span>
+  <% end %>
+<% end %>

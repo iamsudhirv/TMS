@@ -1,0 +1,6 @@
+<footer class="landing-footer">
+  <div class="landing-container d-flex flex-wrap justify-content-between gap-2">
+    <span class="d-flex align-items-center gap-2"><%= render "shared/logo", size: 22, uid: "foot" %> Tasku &copy; <%= Date.current.year %></span>
+    <span class="d-flex gap-3"><%= link_to "Features", root_path(anchor: "features") %><%= link_to "Pricing", pricing_path %><%= link_to "FAQ", root_path(anchor: "faq") %><%= link_to "Sign in", new_user_session_path %><%= link_to "Get started", new_registration_path %></span>
+  </div>
+</footer>

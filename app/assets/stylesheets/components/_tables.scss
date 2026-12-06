@@ -1,0 +1,18 @@
+.data-table { margin: 0;
+  thead th { font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); background: #f9faff;
+    border-bottom: 1px solid var(--border-soft); font-weight: 600; padding: .65rem 1rem; white-space: nowrap; }
+  td { padding: .75rem 1rem; vertical-align: middle; }
+  tbody tr:last-child td { border-bottom: 0; } }
+.table-toolbar { display: flex; gap: .5rem; flex-wrap: wrap; padding: .85rem 1rem; border-bottom: 1px solid var(--border-soft); align-items: center;
+  .form-control, .form-select { width: auto; min-width: 9rem; max-width: 100%; }
+  input[type="search"] { flex: 1 1 14rem; max-width: 22rem; }
+  .toolbar-end { margin-left: auto; display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+  @media (max-width: 575px) { .form-control, .form-select { flex: 1 1 100%; max-width: none; } .toolbar-end { margin-left: 0; width: 100%; } } }
+.pagination-bar { display: flex; justify-content: space-between; align-items: center; padding: .75rem 1rem; border-top: 1px solid var(--border-soft); font-size: .85rem; color: var(--text-muted); }
+
+// Click-to-edit cells (My tasks)
+.cell-edit-display { display: inline-flex; align-items: center; gap: .35rem; padding: .1rem .35rem; margin: -.1rem -.35rem; border-radius: var(--radius); cursor: pointer; border: 1px dashed transparent;
+  svg { opacity: 0; color: var(--brand-600); flex: none; }
+  &:hover, &:focus-visible { background: var(--brand-50); border-color: var(--brand-300, #a5b4fc); outline: 0; svg { opacity: 1; } } }
+.cell-edit-input { width: 9.5rem; &.cell-edit-number { width: 5.5rem; } }
+.cell-edit-toast { position: fixed; right: 1rem; bottom: 1rem; z-index: 2000; max-width: 24rem; }

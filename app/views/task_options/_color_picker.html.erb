@@ -1,0 +1,9 @@
+<%# locals: selected (colour name), uid (unique prefix so ids don't clash). Visual swatches instead of a drop-down. %>
+<div class="swatches" role="radiogroup" aria-label="Colour">
+  <% TaskStatus::COLORS.each do |colour| %>
+    <label class="swatch swatch-<%= colour %>" title="<%= colour.humanize %>">
+      <%= radio_button_tag "task_option[color]", colour, selected == colour, id: "#{uid}_#{colour}", data: { action: "swatch-preview#update" } %>
+      <span class="visually-hidden"><%= colour.humanize %></span>
+    </label>
+  <% end %>
+</div>

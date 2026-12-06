@@ -1,0 +1,4 @@
+<% content_for :title, "Edit #{@task.key}" %>
+<% breadcrumbs ["Projects", projects_path], [@project.name, project_path(@project)], ["Tasks", project_tasks_path(@project)], [@task.key, task_path(@task)], ["Edit"] %>
+<%= page_header "Edit #{@task.key}", subtitle: @task.title %>
+<%= render "form", task: @task, url: task_path(@task) %>

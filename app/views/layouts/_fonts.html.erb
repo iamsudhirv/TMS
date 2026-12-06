@@ -1,0 +1,7 @@
+<%# Google Fonts. Loads only the person's chosen font (every available font on the Preferences and Fonts pages, for the previews).
+    locals: font (key), all (bool). Managed by UiFont. %>
+<% keys = local_assigns[:all] ? nil : [ UiFont.key_for(local_assigns[:font]) ] %>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="<%= UiFont.stylesheet_url(keys) %>">
+<% if custom_fonts_version %><link rel="stylesheet" href="<%= font_stylesheet_path(v: custom_fonts_version, format: :css) %>"><% end %>

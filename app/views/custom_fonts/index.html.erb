@@ -1,0 +1,98 @@
+<% content_for :title, "Fonts" %>
+<% breadcrumbs ["Organization", organization_path], ["Fonts"] %>
+<%= page_header "Fonts", subtitle: "Add Google Fonts for #{current_organization.name}. Everyone can pick them under Preferences; the default applies to people who haven't chosen their own." do %>
+  <% if current_organization.settings.to_h["default_font"].present? %>
+    <%= button_to default_font_path, method: :patch, params: { key: "" }, class: "btn btn-outline-secondary", form: { class: "m-0", data: { turbo: false } } do %><%= icon "rotate-ccw", size: 15 %>Reset default font<% end %>
+  <% end %>
+<% end %>
+
+<% size_label = UiFont::SIZES[UiFont.resolve_size(nil)] %>
+<% weight_label = UiFont::WEIGHTS[UiFont.resolve_weight(nil)] %>
+<div class="row g-3 mb-3 fonts-summary">
+  <div class="col-6 col-xl-3"><div class="card stat-tile"><div class="stat-icon"><%= icon "type" %></div><div><div class="stat-value"><%= @built_in.size + @custom.size %></div><div class="stat-label">Available fonts</div></div></div></div>
+  <div class="col-6 col-xl-3"><div class="card stat-tile"><div class="stat-icon"><%= icon "plus" %></div><div><div class="stat-value"><%= @custom.size %></div><div class="stat-label">Added by your team</div></div></div></div>
+  <div class="col-6 col-xl-3"><div class="card stat-tile"><div class="stat-icon"><%= icon "star" %></div><div><div class="stat-value stat-text"><%= UiFont.find(@default_key).name %></div><div class="stat-label">Default font</div></div></div></div>
+  <div class="col-6 col-xl-3"><div class="card stat-tile"><div class="stat-icon"><%= icon "settings" %></div><div><div class="stat-value stat-text"><%= size_label %> · <%= weight_label %></div><div class="stat-label">Text size · weight</div></div></div></div>
+</div>
+
+<div class="row g-3">
+  <div class="col-xl-8">
+    <section class="font-section">
+      <div class="font-section-head"><span class="step-no">1</span><div><h2>Choose the default font</h2><p>Everyone who hasn't picked their own sees this one. Built-in fonts load with the app; added fonts load only for people who use them.</p></div></div>
+      <div class="font-hero font-row" data-font="<%= @default_key %>">
+        <div class="font-hero-label">Current default · <%= UiFont.find(@default_key).name %></div>
+        <div class="font-hero-sample">Sprint planning, made calm.</div>
+        <div class="font-hero-text">The quick brown fox jumps over the lazy dog · 0123456789</div>
+      </div>
+      <div class="font-grid">
+        <% (@built_in.map { |f| [ f, false ] } + @custom.map { |f| [ UiFont.find(f.key), f ] }).each do |option, custom| %>
+          <div class="font-card font-row <%= 'is-default' if option.key == @default_key %>" data-font="<%= option.key %>">
+            <div class="font-card-top">
+              <span class="font-card-aa" aria-hidden="true">Aa</span>
+              <span class="font-card-badges">
+                <span class="badge-soft badge-soft-<%= custom ? 'info' : 'muted' %>"><%= custom ? "Custom" : "Built-in" %></span>
+                <% if option.key == @default_key %><span class="badge-soft badge-soft-success">Default</span><% end %>
+              </span>
+            </div>
+            <div class="font-row-name"><%= option.name %></div>
+            <div class="font-row-sample">The quick brown fox jumps over the lazy dog · 0123456789</div>
+            <div class="font-card-actions">
+              <% unless option.key == @default_key %>
+                <%= button_to "Make default", default_font_path, method: :patch, params: { key: option.key }, class: "btn btn-sm btn-light", form: { class: "m-0", data: { turbo: false } } %>
+              <% end %>
+              <% if custom %>
+                <%= button_to "Remove", custom_font_path(custom), method: :delete, class: "btn btn-sm btn-outline-danger", form: { class: "m-0", data: { turbo_confirm: "Remove #{option.name}? People using it will fall back to the default font." } } %>
+              <% end %>
+            </div>
+          </div>
+        <% end %>
+      </div>
+    </section>
+  </div>
+
+  <div class="col-xl-4">
+    <div class="card card-flat mb-3 font-step"><div class="card-header"><span class="step-no">2</span>Text size &amp; weight</div><div class="card-body" data-controller="type-preview">
+      <%= form_with url: font_appearance_path, method: :patch, data: { turbo: false } do |f| %>
+        <label class="form-label" for="appearance_size">Text size</label>
+        <%= select_tag "appearance[size]", options_for_select(UiFont::SIZES.map { |k, v| [ v, k ] }, UiFont.resolve_size(nil)), id: "appearance_size", class: "form-select", data: { type_preview_target: "size", action: "type-preview#update" } %>
+        <label class="form-label mt-3" for="appearance_weight">Text weight</label>
+        <%= select_tag "appearance[weight]", options_for_select(UiFont::WEIGHTS.map { |k, v| [ v, k ] }, UiFont.resolve_weight(nil)), id: "appearance_weight", class: "form-select", data: { type_preview_target: "weight", action: "type-preview#update" } %>
+        <div class="type-preview mt-3" data-type-preview-target="sample" data-size="<%= UiFont.resolve_size(nil) %>" data-weight="<%= UiFont.resolve_weight(nil) %>" aria-live="polite">
+          <div class="type-preview-title">Sprint planning</div>
+          <div>The quick brown fox jumps over the lazy dog · 0123456789</div>
+        </div>
+        <div class="form-text">Applies to everyone who hasn't chosen their own under Preferences. Click save to apply.</div>
+        <div class="d-grid mt-3"><%= f.submit "Save size & weight", class: "btn btn-primary" %></div>
+      <% end %>
+    </div></div>
+    <div class="card card-flat mb-3 font-step"><div class="card-header"><span class="step-no">3</span>Add a Google font</div><div class="card-body" data-controller="font-preview" data-font-preview-search-url-value="<%= search_fonts_path %>">
+      <%= form_with scope: :custom_font, url: custom_fonts_path do |f| %>
+        <label class="form-label" for="custom_font_name">Font name</label>
+        <div class="font-search">
+          <%= f.text_field :name, id: "custom_font_name", class: "form-control", placeholder: "Search Google Fonts… e.g. pop", required: true, maxlength: 60, autocomplete: "off",
+                role: "combobox", "aria-autocomplete": "list", "aria-controls": "font-results",
+                data: { font_preview_target: "input", action: "input->font-preview#search keydown->font-preview#keydown blur->font-preview#blur" } %>
+          <ul class="font-results" id="font-results" role="listbox" data-font-preview-target="results" hidden></ul>
+        </div>
+        <div class="form-text">Search ≈2,000 fonts from <a href="https://fonts.google.com" target="_blank" rel="noopener noreferrer">fonts.google.com</a> and pick one to preview it. We check it again before adding.</div>
+
+        <div class="font-preview-box mt-3" aria-live="polite">
+          <div class="font-preview-sample" data-font-preview-target="sample">The quick brown fox jumps over the lazy dog</div>
+          <div class="font-preview-status small text-muted" data-font-preview-target="status">Start typing to search Google Fonts.</div>
+        </div>
+
+        <% if @suggestions.any? %>
+          <div class="mt-3"><div class="small text-muted mb-1">Popular fonts</div>
+            <div class="d-flex flex-wrap gap-1">
+              <% @suggestions.first(10).each do |name| %><button type="button" class="chip chip-slate suggestion" data-name="<%= name %>" data-action="font-preview#suggest"><%= name %></button><% end %>
+            </div></div>
+        <% end %>
+        <div class="d-grid mt-3"><%= f.submit "Check & add font", class: "btn btn-primary" %></div>
+      <% end %>
+    </div></div>
+    <div class="card card-flat font-step"><div class="card-header">How it works</div><div class="card-body small text-muted">
+      <p>Added fonts load from Google Fonts only for people who choose them (or when they're the default), so they don't slow anyone else down.</p>
+      <p class="mb-0">Removing a font never breaks anything — people using it simply fall back to the default.</p>
+    </div></div>
+  </div>
+</div>

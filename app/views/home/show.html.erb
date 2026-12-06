@@ -1,0 +1,133 @@
+<%= render "shared/landing_nav" %>
+
+<main>
+  <section class="landing-hero">
+    <div class="landing-container hero-grid">
+      <div class="hero-copy">
+        <span class="hero-badge fade-up"><%= icon "layers", size: 14 %> Multi-tenant project management</span>
+        <h1 class="fade-up delay-1">Plan, track and <span class="gradient-text">ship work</span> together.</h1>
+        <p class="lead fade-up delay-2">Tasku brings projects, tasks, Kanban boards, calendars, Gantt timelines, time tracking and reports into one calm workspace — with role-based access and fully isolated organizations.</p>
+        <div class="d-flex gap-2 flex-wrap fade-up delay-3">
+          <% if user_signed_in? %>
+            <%= link_to dashboard_path, class: "btn btn-primary btn-lg" do %>Open your dashboard<%= icon "arrow-right", size: 18 %><% end %>
+          <% else %>
+            <%= link_to new_registration_path, class: "btn btn-primary btn-lg" do %>Create your workspace<%= icon "arrow-right", size: 18 %><% end %>
+            <%= link_to "Sign in", new_user_session_path, class: "btn btn-outline-primary btn-lg" %>
+          <% end %>
+        </div>
+        <ul class="hero-points list-unstyled fade-up delay-4">
+          <li><%= icon "check", size: 16 %>Set up an organization in minutes</li>
+          <li><%= icon "check", size: 16 %>Invite your team with the right role</li>
+          <li><%= icon "check", size: 16 %>Your data stays inside your organization</li>
+        </ul>
+      </div>
+
+      <div class="hero-visual fade-up delay-2" aria-hidden="true">
+        <div class="mock-window">
+          <div class="mock-bar"><span></span><span></span><span></span><em>Board · Website relaunch</em></div>
+          <div class="mock-board">
+            <div class="mock-col"><h6><span class="chip chip-slate">To Do</span></h6>
+              <div class="mock-card float-a"><b>Draft launch checklist</b><small>WEB-12</small><i class="dot dot-amber"></i></div>
+              <div class="mock-card float-b"><b>Collect brand assets</b><small>WEB-14</small><i class="dot dot-indigo"></i></div></div>
+            <div class="mock-col"><h6><span class="chip chip-sky">In Progress</span></h6>
+              <div class="mock-card float-b"><b>Build pricing page</b><small>WEB-9</small><i class="dot dot-rose"></i></div>
+              <div class="mock-card float-a"><b>Set up analytics</b><small>WEB-10</small><i class="dot dot-indigo"></i></div></div>
+            <div class="mock-col"><h6><span class="chip chip-emerald">Done</span></h6>
+              <div class="mock-card done float-a"><b>Choose hosting</b><small>WEB-3</small><i class="dot dot-emerald"></i></div>
+              <div class="mock-card done float-b"><b>Kick-off meeting</b><small>WEB-1</small><i class="dot dot-emerald"></i></div></div>
+          </div>
+        </div>
+        <div class="mock-pill pill-a"><%= icon "timer", size: 14 %> 1h 30m logged</div>
+        <div class="mock-pill pill-b"><%= icon "git-branch", size: 14 %> 2 pull requests</div>
+        <div class="mock-pill pill-c"><%= icon "bell", size: 14 %> You were mentioned</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="features" class="landing-section">
+    <div class="landing-container">
+      <div class="section-head" data-reveal><span class="eyebrow">Everything in one place</span><h2>Every view your team needs</h2>
+        <p>From the first idea to the final report, Tasku keeps the whole picture connected.</p></div>
+      <div class="feature-grid">
+        <% [ [ "folder-kanban", "blue", "Projects", "Codes, managers, members, categories, tags, visibility and archive — each project is its own workspace." ],
+             [ "list-checks", "emerald", "Tasks that scale", "Subtasks, dependencies that prevent circular chains, labels, multiple assignees, comments with @mentions and attachments." ],
+             [ "kanban", "indigo", "Kanban board", "Drag cards between your own statuses. Blocked work can't be marked done, and every move is recorded." ],
+             [ "calendar-days", "rose", "Calendar", "A colourful month view of due dates and project deadlines, per project or across the organization." ],
+             [ "chart-no-axes-gantt", "violet", "Gantt timeline", "See start and due dates, progress and dependency arrows on a zoomable timeline." ],
+             [ "timer", "amber", "Time tracking", "Start a timer or log \"1h 30m\", review weekly timesheets and export them to CSV." ],
+             [ "git-branch", "sky", "Pull request links", "Attach any number of GitHub, GitLab or Bitbucket pull requests to a task so code and work stay together." ],
+             [ "bar-chart-3", "teal", "Reports & search", "Charts for status, priority, workload and throughput, plus fast search across projects, tasks, comments and people." ] ].each_with_index do |(ic, tone, title, body), i| %>
+          <article class="feature-card" data-reveal>
+            <span class="nav-icon tone-<%= tone %> feature-icon"><%= icon ic, size: 22 %></span>
+            <h3><%= title %></h3><p><%= body %></p>
+          </article>
+        <% end %>
+      </div>
+    </div>
+  </section>
+
+  <section id="workflow" class="landing-section alt">
+    <div class="landing-container">
+      <div class="section-head" data-reveal><span class="eyebrow">How it works</span><h2>From idea to done in four steps</h2></div>
+      <ol class="steps">
+        <% [ [ "Create a workspace", "Register your organization and become its administrator. Invite teammates by email and pick a role for each." ],
+             [ "Plan a project", "Add a project, set the manager and dates, and break the work into tasks and subtasks." ],
+             [ "Work the board", "Assign people, drag cards across statuses, comment, attach files and link pull requests." ],
+             [ "Review and report", "Track time, watch deadlines on the calendar and Gantt, and read reports to see how the team is doing." ] ].each_with_index do |(title, body), i| %>
+          <li data-reveal><span class="step-num"><%= i + 1 %></span><h3><%= title %></h3><p><%= body %></p></li>
+        <% end %>
+      </ol>
+    </div>
+  </section>
+
+  <section id="teams" class="landing-section">
+    <div class="landing-container two-col">
+      <div data-reveal>
+        <span class="eyebrow">Teams &amp; security</span>
+        <h2>The right access for every person</h2>
+        <p>Seven built-in roles — plus custom roles per organization — decide who can see, edit, assign and report. Private projects are visible only to their members.</p>
+        <div class="role-chips">
+          <% [ [ "Organization Admin", "indigo" ], [ "Project Manager", "blue" ], [ "Team Lead", "violet" ], [ "Developer", "emerald" ], [ "QA / Tester", "amber" ], [ "Viewer", "slate" ], [ "Custom roles", "rose" ] ].each do |name, tone| %>
+            <span class="chip chip-<%= tone %>"><%= name %></span>
+          <% end %>
+        </div>
+      </div>
+      <ul class="security-list list-unstyled" data-reveal>
+        <% [ [ "shield-check", "Isolated organizations", "Every record belongs to one organization and is never visible to another." ],
+             [ "lock", "Permissions on every action", "Access is checked on the server for each request, not just hidden in the interface." ],
+             [ "file-text", "Audit log", "Important changes to projects, tasks, roles and members are recorded." ],
+             [ "bell", "Notifications you control", "Get notified in the app and by email about assignments, comments, mentions and deadlines, and choose what you receive." ] ].each do |ic, title, body| %>
+          <li><span class="nav-icon tone-indigo"><%= icon ic, size: 18 %></span><div><strong><%= title %></strong><p><%= body %></p></div></li>
+        <% end %>
+      </ul>
+    </div>
+  </section>
+
+  <section id="faq" class="landing-section alt">
+    <div class="landing-container faq-wrap">
+      <div class="section-head" data-reveal><span class="eyebrow">FAQ</span><h2>Good to know</h2></div>
+      <div class="accordion" id="faqList" data-reveal>
+        <% [ [ "How do I get started?", "Create your organization with the “Create your workspace” button, then invite teammates from the Members page. Each person gets a role that controls what they can do." ],
+             [ "Can one person belong to several organizations?", "Yes. People sign in once and can switch between the organizations they belong to; data never crosses between them." ],
+             [ "Can I change task statuses and labels?", "Yes. Project Managers and admins can customise statuses, categories and labels for their organization under Task settings." ],
+             [ "Can I link pull requests to tasks?", "Yes. Paste any number of pull request or merge request URLs on a task. GitHub, GitLab, Bitbucket and Azure DevOps links are recognised; other hosts work too." ],
+             [ "Does it send email?", "Tasku emails invitations and the notifications you opt into. You can switch each type on or off in your preferences." ] ].each_with_index do |(q, a), i| %>
+          <div class="accordion-item">
+            <h3 class="accordion-header"><button class="accordion-button <%= 'collapsed' unless i.zero? %>" type="button" data-bs-toggle="collapse" data-bs-target="#faq<%= i %>" aria-expanded="<%= i.zero? %>"><%= q %></button></h3>
+            <div id="faq<%= i %>" class="accordion-collapse collapse <%= 'show' if i.zero? %>" data-bs-parent="#faqList"><div class="accordion-body"><%= a %></div></div>
+          </div>
+        <% end %>
+      </div>
+    </div>
+  </section>
+
+  <section class="landing-cta">
+    <div class="landing-container text-center" data-reveal>
+      <h2>Ready to bring your team into one workspace?</h2>
+      <p>Create your organization and start planning your first project today.</p>
+      <%= link_to "Create your workspace", new_registration_path, class: "btn btn-light btn-lg cta-btn" %>
+    </div>
+  </section>
+</main>
+
+<%= render "shared/landing_footer" %>

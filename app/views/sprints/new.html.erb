@@ -1,0 +1,4 @@
+<% content_for :title, "New sprint" %>
+<% breadcrumbs ["Projects", projects_path], [@project.name, project_path(@project)], ["Sprints", project_sprints_path(@project)], ["New"] %>
+<%= page_header "New sprint", subtitle: "#{@project.name} (#{@project.code})" %>
+<%= render "form", sprint: @sprint, project: @project, url: project_sprints_path(@project) %>

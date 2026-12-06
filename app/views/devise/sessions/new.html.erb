@@ -1,0 +1,25 @@
+<% content_for :title, "Sign in" %>
+<h1>Sign in</h1>
+<p class="text-muted mb-4">Welcome back. Enter your details to continue.</p>
+<%= form_for(resource, as: resource_name, url: session_path(resource_name), html: { novalidate: false }) do |f| %>
+  <div class="mb-3">
+    <%= f.label :email, class: "form-label" %>
+    <%= f.email_field :email, autofocus: true, autocomplete: "email", class: "form-control", required: true %>
+  </div>
+  <div class="mb-3" data-controller="password-toggle">
+    <div class="d-flex justify-content-between">
+      <%= f.label :password, class: "form-label" %>
+      <%= link_to "Forgot password?", new_password_path(resource_name), class: "small" %>
+    </div>
+    <div class="input-group">
+      <%= f.password_field :password, autocomplete: "current-password", class: "form-control", required: true, data: { password_toggle_target: "input" } %>
+      <button class="btn btn-outline-secondary" type="button" data-action="password-toggle#toggle" aria-label="Show or hide password"><%= icon "eye", size: 16 %></button>
+    </div>
+  </div>
+  <div class="form-check mb-3">
+    <%= f.check_box :remember_me, class: "form-check-input" %>
+    <%= f.label :remember_me, "Keep me signed in", class: "form-check-label" %>
+  </div>
+  <%= f.submit "Sign in", class: "btn btn-primary w-100" %>
+<% end %>
+<p class="text-center mt-4 mb-0 text-muted">New to Tasku? <%= link_to "Create an organization", new_registration_path %></p>

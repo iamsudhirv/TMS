@@ -1,0 +1,26 @@
+<% content_for :title, "Notifications" %>
+<% breadcrumbs ["Notifications"] %>
+<%= page_header "Notifications", subtitle: "Assignments, comments, mentions, status changes and deadlines." do %>
+  <%= link_to "Preferences", edit_preferences_path, class: "btn btn-outline-secondary" %>
+  <%= button_to "Mark all as read", mark_all_read_notifications_path, class: "btn btn-primary", form: { class: "m-0" } %>
+<% end %>
+<div class="card">
+  <%= form_with url: notifications_path, method: :get, class: "table-toolbar", data: { controller: "filters" } do %>
+    <%= select_tag :filter, options_for_select([ [ "All", "" ], [ "Unread", "unread" ] ], params[:filter]), class: "form-select form-select-sm w-auto", data: { action: "filters#submit" } %>
+  <% end %>
+  <% if @notifications.any? %>
+    <ul class="list-group list-group-flush">
+      <% @notifications.each do |n| %>
+        <li class="list-group-item <%= 'notification-unread' if n.unread? %>">
+          <%= button_to notification_path(n), method: :patch, class: "btn btn-link text-start text-decoration-none p-0 d-flex gap-2 align-items-start", form: { class: "m-0" } do %>
+            <%= icon notification_icon(n.kind), size: 18 %>
+            <span><%= notification_sentence(n) %><small class="d-block text-muted"><%= n.data["excerpt"] %> <%= time_ago_in_words(n.created_at) %> ago</small></span>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+    <%= pagination_bar @pagy %>
+  <% else %>
+    <%= render "shared/empty_state", icon: "bell", title: "No notifications", body: "You'll be notified when work is assigned to you or discussed." %>
+  <% end %>
+</div>

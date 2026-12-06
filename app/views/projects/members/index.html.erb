@@ -1,0 +1,36 @@
+<% content_for :title, "#{@project.name} members" %>
+<%= render "projects/header", project: @project, current: :members %>
+<div class="row g-3">
+  <div class="col-lg-8"><div class="card"><div class="table-responsive"><table class="table data-table">
+    <thead><tr><th>Member</th><th>Project role</th><th></th></tr></thead>
+    <tbody>
+      <% @memberships.each do |m| %>
+        <tr>
+          <td><div class="d-flex align-items-center gap-2"><%= avatar m.user, size: "sm" %><div><div class="fw-medium"><%= m.user.full_name %></div><div class="small text-muted"><%= m.user.designation.presence || m.user.email %></div></div></div></td>
+          <td>
+            <% if policy(@project).manage_members? && !m.project_manager? %>
+              <%= form_with model: m, url: project_member_path(@project, m), method: :patch, class: "d-flex gap-1", data: { controller: "filters" } do |f| %>
+                <%= f.select :project_role, ProjectMembership::ROLES.map { |r| [ r.humanize, r ] }, {}, class: "form-select form-select-sm w-auto", data: { action: "filters#submit" } %>
+              <% end %>
+            <% else %><span class="badge-soft"><%= m.project_role.humanize %></span><% end %>
+          </td>
+          <td class="text-end"><% if policy(@project).manage_members? && !m.project_manager? %>
+            <%= button_to "Remove", project_member_path(@project, m), method: :delete, class: "btn btn-sm btn-outline-danger", form: { class: "m-0", data: { turbo_confirm: "Remove #{m.user.full_name} from this project?" } } %>
+          <% end %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table></div>
+  <%= pagination_bar @pagy %></div></div>
+  <% if @candidates %>
+    <div class="col-lg-4"><div class="card"><div class="card-header">Add member</div><div class="card-body">
+      <% if @candidates.any? %>
+        <%= form_with scope: :project_membership, url: project_members_path(@project) do |f| %>
+          <div class="mb-3"><%= f.label :user_id, "Person", class: "form-label" %><%= f.collection_select :user_id, @candidates, :id, :full_name, {}, class: "form-select" %></div>
+          <div class="mb-3"><%= f.label :project_role, "Role", class: "form-label" %><%= f.select :project_role, ProjectMembership::ROLES.map { |r| [ r.humanize, r ] }, { selected: "member" }, class: "form-select" %></div>
+          <%= f.submit "Add to project", class: "btn btn-primary w-100" %>
+        <% end %>
+      <% else %><p class="text-muted mb-0">Everyone in the organization is already on this project.</p><% end %>
+    </div></div></div>
+  <% end %>
+</div>

@@ -1,0 +1,30 @@
+<% content_for :title, epics_label %>
+<% breadcrumbs ["Projects", projects_path], [@project.name, project_path(@project)], [epics_label] %>
+<%= render "projects/header", project: @project, current: :epics %>
+
+<div class="d-flex justify-content-between align-items-center mb-3 gap-2 flex-wrap">
+  <p class="text-muted mb-0">Big pieces of work that group tasks. Progress comes from the tasks inside.</p>
+  <% if policy(Epic.new(project: @project)).create? %>
+    <%= link_to new_project_epic_path(@project), class: "btn btn-primary" do %><%= icon "plus", size: 16 %>New <%= epic_label.downcase %><% end %>
+  <% end %>
+</div>
+
+<% if @epics.empty? %>
+  <div class="card"><%= render "shared/empty_state", icon: "layers", title: "No #{epics_label.downcase} yet", body: "Create one to group related tasks and follow their progress." %></div>
+<% else %>
+  <div class="epic-grid">
+    <% @epics.each do |epic| %>
+      <% progress = epic.progress(@counts[epic.id]) %>
+      <article class="epic-card epic-<%= epic.color %> <%= 'epic-done' if epic.done? %>">
+        <header class="d-flex align-items-start justify-content-between gap-2">
+          <%= link_to epic.name, epic_path(epic), class: "epic-name" %>
+          <span class="chip chip-<%= epic.color %>"><%= epic.status.humanize %></span>
+        </header>
+        <p class="epic-desc"><%= epic.description.present? ? epic.description.truncate(110) : "No description." %></p>
+        <%= progress_bar progress[:percent] %>
+        <div class="epic-meta"><span><%= progress[:done] %> / <%= pluralize(progress[:total], "task") %> done</span>
+          <% if epic.due_date %><span class="<%= 'text-danger' if epic.open? && epic.due_date < Date.current %>">Due <%= format_org_date epic.due_date %></span><% end %></div>
+      </article>
+    <% end %>
+  </div>
+<% end %>

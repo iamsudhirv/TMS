@@ -1,0 +1,298 @@
+<% content_for :title, "#{@task.key} #{@task.title}" %>
+<% can_edit = policy(@task).update? %>
+<% long_description = @task.description.to_s.length > 450 || @task.description.to_s.lines.size > 8 %>
+
+<div class="task-page">
+  <header class="task-header">
+    <nav class="task-crumbs" aria-label="Breadcrumb">
+      <%= link_to project_path(@task.project), class: "crumb" do %><span class="project-mark"><%= @task.project.name[0].upcase %></span><%= @task.project.name %><% end %>
+      <span class="crumb-sep">/</span>
+      <% if @task.parent %>
+        <%= link_to task_path(@task.parent), class: "crumb" do %><span class="type-tile type-<%= @task.parent.task_type %> type-sm"><%= task_type_icon @task.parent.task_type %></span><%= @task.parent.key %><% end %>
+        <span class="crumb-sep">/</span>
+      <% end %>
+      <span class="crumb crumb-current"><span class="type-tile type-<%= @task.task_type %> type-sm" title="<%= task_type_label @task.task_type %>"><%= task_type_icon @task.task_type %></span><%= @task.key %></span>
+      <% if @task.blocked? %><span class="badge-soft badge-soft-danger ms-2"><%= icon "lock", size: 12 %> Blocked</span><% end %>
+    </nav>
+
+    <div class="task-title-row">
+      <div data-controller="inline-edit" class="task-title-wrap flex-grow-1">
+        <div data-inline-edit-target="view" class="d-flex align-items-start gap-2">
+          <h1 class="task-title <%= 'task-done' if @task.done? %>"><%= @task.title %></h1>
+          <% if can_edit %><button type="button" class="btn btn-sm btn-icon btn-light-brand edit-pencil" data-action="inline-edit#edit" aria-label="Edit title"><%= icon "pencil", size: 14 %></button><% end %>
+        </div>
+        <% if can_edit %>
+          <%= form_with model: @task, url: task_path(@task), method: :patch, html: { hidden: true }, class: "d-flex gap-2 align-items-start", data: { inline_edit_target: "form" } do |f| %>
+            <%= f.text_field :title, class: "form-control form-control-lg", required: true, maxlength: 255, "aria-label": "Title", data: { inline_edit_target: "input", action: "keydown->inline-edit#keydown" } %>
+            <%= f.submit "Save", class: "btn btn-primary" %><button type="button" class="btn btn-light" data-action="inline-edit#cancel">Cancel</button>
+          <% end %>
+        <% end %>
+      </div>
+      <div class="title-actions">
+        <button type="button" class="icon-btn" data-controller="clipboard" data-clipboard-text-value="<%= task_url(@task) %>" data-action="clipboard#copy" title="Copy link to this task" aria-label="Copy link">
+          <%= icon "link-2", size: 17 %><span class="visually-hidden" data-clipboard-target="label">Copy link</span></button>
+        <% if policy(Task.new(project: @task.project)).create? && @task.depth < Task::MAX_DEPTH %><button type="button" class="icon-btn" data-bs-toggle="modal" data-bs-target="#subtask-modal" title="Add <%= @task.task_type == "story" ? "task" : "subtask" %>" aria-label="Add <%= @task.task_type == "story" ? "task" : "subtask" %>"><%= icon "plus", size: 17 %></button><% end %>
+        <% if policy(@task).manage_pull_requests? %><button type="button" class="icon-btn" data-bs-toggle="modal" data-bs-target="#pr-add-modal" title="Link pull request" aria-label="Link pull request"><%= icon "git-branch", size: 17 %></button><% end %>
+      </div>
+    </div>
+  </header>
+
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <%# ---------------- Description ---------------- %>
+      <section class="description-block" data-controller="inline-edit expand">
+        <div class="description-head"><span class="block-label">Description</span>
+          <% if can_edit %><button type="button" class="btn btn-sm btn-link p-0" data-inline-edit-target="view" data-action="inline-edit#edit">Edit</button><% end %></div>
+        <div data-inline-edit-target="view">
+          <div class="task-description <%= 'clamped' if long_description %>" data-expand-target="body">
+            <%= @task.description.present? ? rich_text(@task.description) : tag.p("Add a description…", class: "text-muted mb-0") %>
+          </div>
+          <% if long_description %><button type="button" class="btn btn-link btn-sm px-0" data-action="expand#toggle" data-expand-target="label">Show full description</button><% end %>
+        </div>
+        <% if can_edit %>
+          <%= form_with model: @task, url: task_path(@task), method: :patch, html: { hidden: true }, data: { inline_edit_target: "form" } do |f| %>
+            <%= render layout: "shared/markdown_editor", locals: { form: f, attribute: :description, rows: 9, label: "Description", placeholder: "Describe the work… Markdown is supported.",
+                  textarea_data: { inline_edit_target: "input", action: "keydown->editor#shortcut keydown->inline-edit#keydown" } } do %>
+              <div class="composer-bar gap-2">
+                <span class="form-text me-auto">Ctrl/⌘ + Enter to save · Esc to cancel</span>
+                <button type="button" class="btn btn-light btn-sm" data-action="inline-edit#cancel">Cancel</button>
+                <%= f.submit "Save", class: "btn btn-primary btn-sm" %>
+              </div>
+            <% end %>
+          <% end %>
+        <% end %>
+      </section>
+
+      <div class="action-row">
+        <% if policy(@task).attach? %><button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#attachment-modal"><%= icon "paperclip", size: 15 %>Add attachment</button><% end %>
+        <% if policy(Task.new(project: @task.project)).create? && @task.depth < Task::MAX_DEPTH %><button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#subtask-modal"><%= icon "list-checks", size: 15 %>Add <%= @task.task_type == "story" ? "task" : "subtask" %></button><% end %>
+        <% if policy(@task).manage_dependencies? %><button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#link-modal"><%= icon "link-2", size: 15 %>Add linked work item</button><% end %>
+        <% if policy(@task).manage_pull_requests? %><button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#pr-add-modal"><%= icon "git-branch", size: 15 %>Add pull request</button><% end %>
+      </div>
+
+      <%# ---------------- Subtasks ---------------- %>
+      <% can_add_subtask = policy(Task.new(project: @task.project)).create? && @task.depth < Task::MAX_DEPTH %>
+      <section class="task-section" id="subtasks">
+        <div class="task-section-title"><span><%= @task.task_type == "story" ? "Tasks in this #{story_label.downcase}" : "Subtasks" %> <span class="tab-count"><%= number_with_delimiter(@subtasks_pagy.count) %></span></span>
+          <span class="d-flex align-items-center gap-2">
+            <% if @subtasks_pagy.count.positive? %><span class="task-progress"><%= progress_bar @task.progress %></span><% end %>
+            <% if can_add_subtask %><button type="button" class="icon-btn add-btn" data-bs-toggle="modal" data-bs-target="#subtask-modal" title="Add <%= @task.task_type == "story" ? "task" : "subtask" %>" aria-label="Add <%= @task.task_type == "story" ? "task" : "subtask" %>"><%= icon "plus", size: 16 %></button><% end %>
+          </span></div>
+        <% if @subtasks.any? %>
+          <ul class="work-items">
+            <% @subtasks.each do |s| %>
+              <li class="<%= 'task-done' if s.done? %>">
+                <span class="type-tile type-<%= s.task_type %> type-sm"><%= task_type_icon s.task_type %></span>
+                <span class="task-key"><%= s.key %></span>
+                <%= link_to s.title, task_path(s), class: "task-title-link flex-grow-1" %>
+                <%= priority_badge s.priority %>
+                <span class="avatar-stack"><% s.assignees.each { |u| concat avatar(u, size: "sm") } %></span>
+                <%= task_status_badge s.task_status %>
+              </li>
+            <% end %>
+          </ul>
+          <%= pagination_bar @subtasks_pagy, anchor: "subtasks" %>
+        <% end %>
+        <% if @subtasks.empty? %><p class="text-muted small mb-0">No <%= @task.task_type == "story" ? "tasks yet" : "subtasks yet" %>.</p><% end %>
+      </section>
+
+      <%# ---------------- Linked work items ---------------- %>
+      <section class="task-section" id="dependencies">
+        <div class="task-section-title"><span>Linked work items <span class="tab-count"><%= @blockers.size + @blocking.size %></span></span>
+          <% if policy(@task).manage_dependencies? %><button type="button" class="icon-btn add-btn" data-bs-toggle="modal" data-bs-target="#link-modal" title="Add linked work item" aria-label="Add linked work item"><%= icon "plus", size: 16 %></button><% end %></div>
+        <ul class="work-items">
+          <% @blockers.each do |d| %>
+            <li><span class="link-kind link-blocked">is blocked by</span>
+              <span class="task-key"><%= d.depends_on.key %></span><%= link_to d.depends_on.title, task_path(d.depends_on), class: "task-title-link flex-grow-1" %><%= task_status_badge d.depends_on.task_status %>
+              <% if policy(@task).manage_dependencies? %><%= button_to icon("x", size: 14), dependency_path(d), method: :delete, class: "btn btn-sm btn-icon btn-light-brand", form: { class: "m-0", data: { turbo_confirm: "Remove this link?" } }, "aria-label": "Remove link" %><% end %></li>
+          <% end %>
+          <% @blocking.each do |d| %>
+            <li><span class="link-kind link-blocks">blocks</span>
+              <span class="task-key"><%= d.task.key %></span><%= link_to d.task.title, task_path(d.task), class: "task-title-link flex-grow-1" %><%= task_status_badge d.task.task_status %></li>
+          <% end %>
+        </ul>
+        <% if @blockers.empty? && @blocking.empty? %><p class="text-muted small">Nothing is linked to this task.</p><% end %>
+      </section>
+
+      <%# ---------------- Pull requests ---------------- %>
+      <section class="task-section" id="pull-requests">
+        <div class="task-section-title"><span>Pull requests <span class="tab-count"><%= @pull_requests.size %></span></span>
+          <% if policy(@task).manage_pull_requests? %><button type="button" class="icon-btn add-btn" data-bs-toggle="modal" data-bs-target="#pr-add-modal" title="Add pull request" aria-label="Add pull request"><%= icon "plus", size: 16 %></button><% end %></div>
+        <ul class="work-items">
+          <% @pull_requests.each do |pr| %>
+            <li>
+              <span class="provider-tile provider-<%= pr.provider %>"><%= icon "git-branch", size: 14 %></span>
+              <%= link_to pr.label, pr.url, target: "_blank", rel: "noopener noreferrer nofollow", class: "flex-grow-1 text-break fw-medium" %>
+              <span class="badge-soft"><%= pr.provider.humanize %></span>
+              <span class="small text-muted d-none d-md-inline">added by <%= pr.added_by.first_name %> · <%= time_ago_in_words(pr.created_at) %> ago</span>
+              <% if policy(@task).manage_pull_requests? %><%= button_to icon("x", size: 14), pull_request_path(pr), method: :delete, class: "btn btn-sm btn-icon btn-light-brand", form: { class: "m-0", data: { turbo_confirm: "Remove this pull request link?" } }, "aria-label": "Remove pull request" %><% end %>
+            </li>
+          <% end %>
+        </ul>
+        <% if @pull_requests.empty? %><p class="text-muted small">No pull requests linked yet.</p><% end %>
+      </section>
+
+      <%# ---------------- Attachments ---------------- %>
+      <section class="task-section" id="attachments">
+        <div class="task-section-title"><span>Attachments <span class="tab-count"><%= @attachments.size %></span></span>
+          <% if policy(@task).attach? %><button type="button" class="icon-btn add-btn" data-bs-toggle="modal" data-bs-target="#attachment-modal" title="Add attachment" aria-label="Add attachment"><%= icon "plus", size: 16 %></button><% end %></div>
+        <% if @attachments.any? %>
+          <div class="attachment-grid">
+            <% @attachments.each do |file| %>
+              <div class="attachment-card">
+                <span class="file-tile"><%= icon(file.content_type.to_s.start_with?("image/") ? "image" : "file-text", size: 20) %></span>
+                <div class="attachment-meta">
+                  <%= link_to file.filename.to_s, attachment_path(file), class: "attachment-name", title: file.filename.to_s %>
+                  <small class="text-muted"><%= number_to_human_size file.byte_size %> · <%= time_ago_in_words(file.created_at) %> ago</small>
+                </div>
+                <% if policy(@task).remove_attachment? %><%= button_to icon("x", size: 14), attachment_path(file), method: :delete, class: "btn btn-sm btn-icon btn-light-brand", form: { class: "m-0", data: { turbo_confirm: "Remove #{file.filename}?" } }, "aria-label": "Remove #{file.filename}" %><% end %>
+              </div>
+            <% end %>
+          </div>
+        <% else %><p class="text-muted small">No files attached.</p><% end %>
+        <%= turbo_frame_tag "task_uploads", src: task_uploads_path(@task) %>
+      </section>
+
+      <%# ---------------- Activity ---------------- %>
+      <section class="activity" id="comments-card" data-controller="activity-filter">
+        <div class="activity-head">
+          <div class="activity-title"><strong>Activity</strong> <span class="text-muted" data-activity-filter-target="current">Comments</span></div>
+          <div class="segmented" role="group" aria-label="Filter activity">
+            <button type="button" class="seg-btn" data-kind="all" data-label="All" data-activity-filter-target="button" data-action="activity-filter#select" aria-pressed="false">All</button>
+            <button type="button" class="seg-btn active" data-kind="comments" data-label="Comments" data-activity-filter-target="button" data-action="activity-filter#select" aria-pressed="true" title="Comments"><%= icon "message-square", size: 15 %><span class="visually-hidden">Comments</span><span class="tab-count"><%= @comments_pagy.count %></span></button>
+            <button type="button" class="seg-btn" data-kind="history" data-label="History" data-activity-filter-target="button" data-action="activity-filter#select" aria-pressed="false" title="History"><%= icon "rotate-ccw", size: 15 %><span class="visually-hidden">History</span></button>
+            <button type="button" class="seg-btn" data-kind="worklog" data-label="Work log" data-activity-filter-target="button" data-action="activity-filter#select" aria-pressed="false" title="Work log"><%= icon "timer", size: 15 %><span class="visually-hidden">Work log</span><span class="tab-count"><%= @time_entries.size %></span></button>
+          </div>
+        </div>
+
+        <div data-kind="comments" data-activity-filter-target="pane">
+          <% if policy(Comment.new(task: @task)).create? %>
+            <div id="comment_form" class="mb-3"><%= render "tasks/comments/form", task: @task, comment: Comment.new, chips: mention_candidates(@task) %></div>
+          <% end %>
+          <div id="comments"><%= render partial: "tasks/comments/comment", collection: @comments, as: :comment %></div>
+          <%= pagination_bar @comments_pagy, anchor: "comments-card" %>
+          <% if @comments.empty? %><p class="text-muted small" id="no-comments">No comments yet. Start the discussion.</p><% end %>
+        </div>
+
+        <div data-kind="history" data-activity-filter-target="pane" hidden>
+          <h3 class="pane-title">History</h3>
+          <% if @activity.any? %>
+            <ul class="history-list"><% @activity.each do |log| %><li><%= render "activity_logs/entry", log: log %></li><% end %></ul>
+          <% else %><p class="text-muted small mb-0">No history yet.</p><% end %>
+        </div>
+
+        <div data-kind="worklog" data-activity-filter-target="pane" hidden>
+          <h3 class="pane-title">Work log</h3>
+          <% if @time_entries.any? %>
+            <ul class="work-items">
+              <% @time_entries.each do |e| %>
+                <li>
+                  <%= avatar e.user, size: "sm" %>
+                  <span class="chip chip-<%= { "qa" => "amber", "verify" => "violet" }.fetch(e.phase, "sky") %>"><%= { "qa" => "QA", "verify" => "Verify" }.fetch(e.phase, "Dev") %></span>
+                  <div class="flex-grow-1"><strong><%= e.minutes ? format("%dh %02dm", *e.minutes.divmod(60)) : "running…" %></strong> <span class="text-muted small">· <%= e.user.first_name %> · <%= format_org_date e.started_at %><%= " · #{e.note}" if e.note.present? %></span></div>
+                  <% if e.ended_at && policy(e).destroy? %><%= button_to icon("x", size: 14), time_entry_path(e), method: :delete, class: "btn btn-sm btn-icon btn-light-brand", form: { class: "m-0", data: { turbo_confirm: "Delete this time entry?" } }, "aria-label": "Delete time entry" %><% end %>
+                </li>
+              <% end %>
+            </ul>
+          <% else %><p class="text-muted small mb-0">No time logged yet.</p><% end %>
+        </div>
+      </section>
+    </div>
+
+    <aside class="col-lg-4"><div class="task-side">
+      <%= render "tasks/sidebar", task: @task, can_edit: can_edit %>
+    </div></aside>
+  </div>
+</div>
+
+<%= render "tasks/phase_logs", log: @phase_log, task: @task %>
+
+<%# ---------------- "Add" popups: one per section, opened by the + buttons ---------------- %>
+<% if can_add_subtask %>
+  <%= render layout: "tasks/add_modal", locals: { id: "subtask-modal", title: "Add #{@task.task_type == 'story' ? 'task' : 'subtask'}" } do %>
+    <%= form_with scope: :task, url: task_subtasks_path(@task), class: "modal-add-form" do |f| %>
+      <%= f.text_field :title, id: "subtask_title", value: "", class: "form-control", placeholder: "What needs to be done?", required: true, maxlength: 255, "aria-label": "#{@task.task_type == "story" ? "Task" : "Subtask"} title" %>
+      <%= f.submit "Create", class: "btn btn-primary" %>
+    <% end %>
+  <% end %>
+<% end %>
+<% if can_edit && !@task.parent %>
+  <% if policy(Epic.new(project: @task.project)).create? %>
+    <%= render layout: "tasks/add_modal", locals: { id: "epic-modal", title: "Add #{epic_label.downcase}" } do %>
+      <%= form_with model: Epic.new, scope: :epic, url: task_epics_path(@task), class: "modal-add-form" do |f| %>
+        <div id="epic-modal-errors"></div>
+        <%= f.text_field :name, class: "form-control", placeholder: "#{epic_label} name", required: true, maxlength: 120, "aria-label": "#{epic_label} name" %>
+        <%= f.text_area :description, rows: 3, class: "form-control", placeholder: "Description (optional)", maxlength: 5000, "aria-label": "Description" %>
+        <%= f.select :color, Epic::COLORS.map { |c| [ c.humanize, c ] }, {}, class: "form-select", "aria-label": "Colour" %>
+        <div class="row g-2">
+          <div class="col-6"><%= f.label :start_date, class: "form-label small mb-1" %><%= f.date_field :start_date, class: "form-control" %></div>
+          <div class="col-6"><%= f.label :due_date, class: "form-label small mb-1" %><%= f.date_field :due_date, class: "form-control" %></div>
+        </div>
+        <p class="text-muted small mb-0">It is created in <%= @task.project.name %> and this task is added to it.</p>
+        <%= f.submit "Create & add", class: "btn btn-primary" %>
+      <% end %>
+    <% end %>
+  <% end %>
+  <% if policy(Sprint.new(project: @task.project)).create? %>
+    <%= render layout: "tasks/add_modal", locals: { id: "sprint-modal", title: "Add sprint" } do %>
+      <%= form_with model: Sprint.new, scope: :sprint, url: task_sprints_path(@task), class: "modal-add-form" do |f| %>
+        <div id="sprint-modal-errors"></div>
+        <%= f.text_field :name, value: "Sprint #{Sprint.where(project_id: @task.project_id).count + 1}", class: "form-control", required: true, maxlength: 80, "aria-label": "Sprint name" %>
+        <%= f.text_area :goal, rows: 2, class: "form-control", placeholder: "Sprint goal (optional)", maxlength: 2000, "aria-label": "Sprint goal" %>
+        <div class="row g-2">
+          <div class="col-6"><%= f.label :start_date, class: "form-label small mb-1" %><%= f.date_field :start_date, value: Date.current, class: "form-control", required: true %></div>
+          <div class="col-6"><%= f.label :end_date, class: "form-label small mb-1" %><%= f.date_field :end_date, value: Date.current + 13, class: "form-control", required: true %></div>
+        </div>
+        <p class="text-muted small mb-0">It is created in <%= @task.project.name %> and this task is moved into it.</p>
+        <%= f.submit "Create & add", class: "btn btn-primary" %>
+      <% end %>
+    <% end %>
+  <% end %>
+<% end %>
+<% if can_edit && policy(:task_option).create? %>
+  <%= render layout: "tasks/add_modal", locals: { id: "category-modal", title: "Add category" } do %>
+    <%= form_with model: TaskCategory.new, scope: :category, url: task_categories_path(@task), class: "modal-add-form" do |f| %>
+      <div id="category-modal-errors"></div>
+      <%= f.text_field :name, class: "form-control", placeholder: "Category name", required: true, maxlength: 40, "aria-label": "Category name" %>
+      <%= f.select :color, TaskCategory::COLORS.map { |c| [ c.humanize, c ] }, {}, class: "form-select", "aria-label": "Colour" %>
+      <p class="text-muted small mb-0">It is available to every project and is set on this task.</p>
+      <%= f.submit "Create & set", class: "btn btn-primary" %>
+    <% end %>
+  <% end %>
+  <%= render layout: "tasks/add_modal", locals: { id: "label-modal", title: "Add label" } do %>
+    <%= form_with model: Label.new, scope: :label, url: task_labels_path(@task), class: "modal-add-form" do |f| %>
+      <div id="label-modal-errors"></div>
+      <%= f.text_field :name, class: "form-control", placeholder: "Label name", required: true, maxlength: 30, "aria-label": "Label name" %>
+      <%= f.select :color, Label::COLORS.map { |c| [ c.humanize, c ] }, {}, class: "form-select", "aria-label": "Colour" %>
+      <p class="text-muted small mb-0">It is available to every project and is added to this task.</p>
+      <%= f.submit "Create & add", class: "btn btn-primary" %>
+    <% end %>
+  <% end %>
+<% end %>
+<% if policy(@task).manage_dependencies? %>
+  <%= render layout: "tasks/add_modal", locals: { id: "link-modal", title: "Add linked work item" } do %>
+    <%= form_with scope: :task_dependency, url: task_dependencies_path(@task), class: "modal-add-form", data: { controller: "ticket-picker", ticket_picker_url_value: candidates_task_dependencies_path(@task) } do |f| %>
+      <%= f.text_field :depends_on_key, class: "form-control", placeholder: "Search by key or title, e.g. #{@task.project.code}-12", required: true, maxlength: 30, autocomplete: "off", "aria-label": "Blocked by (task key)", data: { ticket_picker_target: "input", action: "focus->ticket-picker#search input->ticket-picker#search keydown->ticket-picker#keydown" } %>
+      <ul class="ticket-picker-list" role="listbox" aria-label="Matching tickets" data-ticket-picker-target="list" hidden></ul>
+      <%= f.submit "Link", class: "btn btn-primary" %>
+    <% end %>
+  <% end %>
+<% end %>
+<% if policy(@task).manage_pull_requests? %>
+  <%= render layout: "tasks/add_modal", locals: { id: "pr-add-modal", title: "Add pull request" } do %>
+    <%= form_with scope: :pull_request, url: task_pull_requests_path(@task), class: "modal-add-form" do |f| %>
+      <%= f.url_field :url, class: "form-control", placeholder: "https://github.com/org/repo/pull/123", required: true, maxlength: 2048, "aria-label": "Pull request URL" %>
+      <%= f.text_field :title, class: "form-control", placeholder: "Label (optional)", maxlength: 200, "aria-label": "Label" %>
+      <%= f.submit "Add PR", class: "btn btn-primary" %>
+    <% end %>
+  <% end %>
+<% end %>
+<% if policy(@task).attach? %>
+  <%= render layout: "tasks/add_modal", locals: { id: "attachment-modal", title: "Add attachment" } do %>
+          <%= form_with scope: :task, url: task_attachments_path(@task), multipart: true, class: "upload-form" do %>
+            <%= render "shared/upload_field", scope: "task", field: "files", multiple: true, max_size_mb: 25, max_files: 10, submit: true,
+                  accept: ".png,.jpg,.jpeg,.gif,.webp,.pdf,.txt,.csv,.md,.zip,.json,.doc,.docx,.xls,.xlsx,.ppt,.pptx",
+                  hint: "Images, PDF, Office documents, text, CSV and ZIP · up to 25 MB each · up to 10 files at a time" %>
+          <% end %>
+          <% end %>
+<% end %>

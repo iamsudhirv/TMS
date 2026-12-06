@@ -1,0 +1,58 @@
+<% can_assign = policy(task).assign? %>
+<%= form_with model: task, url: url do |f| %>
+  <%= render "shared/form_errors", record: task %>
+  <div class="row g-3 task-form-layout">
+    <%# ---------------- main column ---------------- %>
+    <div class="col-lg-8">
+      <section class="form-card"><h2 class="form-section-title"><%= icon "list-checks", size: 18 %>What needs doing</h2><p class="form-section-hint">A clear title and enough detail for someone else to pick it up.</p><div class="row g-3">
+        <div class="col-12"><%= f.label :title, class: "form-label" %><%= f.text_field :title, class: "form-control", required: true, maxlength: 255, autofocus: !task.persisted? %></div>
+        <div class="col-12"><%= f.label :description, class: "form-label", for: "task_description" %>
+          <%= render layout: "shared/markdown_editor", locals: { form: f, attribute: :description, rows: 12, label: "Description", placeholder: "Describe the work… Markdown is supported." } do %><% end %></div>
+      </div></section>
+      <div class="form-actions"><%= f.submit class: "btn btn-primary" %> <%= link_to "Cancel", (task.persisted? ? task_path(task) : project_tasks_path(@project)), class: "btn btn-link" %></div>
+    </div>
+
+    <%# ---------------- right sidebar: details & people ---------------- %>
+    <aside class="col-lg-4"><div class="form-side">
+      <section class="form-card"><h2 class="form-section-title"><%= icon "flag", size: 18 %>Details &amp; people</h2><p class="form-section-hint">Status, priority, people, labels and dates.</p>
+        <div class="mb-3"><%= f.label :task_status_id, "Status", class: "form-label" %><%= f.collection_select :task_status_id, @statuses, :id, :name, {}, class: "form-select" %></div>
+        <div class="row g-2 mb-3">
+          <div class="col-6"><%= f.label :priority, class: "form-label" %><%= f.select :priority, Task::PRIORITIES.map { |s| [ s.humanize, s ] }, {}, class: "form-select" %></div>
+          <div class="col-6"><%= f.label :task_type, "Type", class: "form-label" %><%= f.select :task_type, task_type_options, {}, class: "form-select" %></div>
+        </div>
+        <div class="mb-3"><%= f.label :epic_id, epic_label, class: "form-label" %><%= f.collection_select :epic_id, @epics, :id, :name, { include_blank: "None" }, class: "form-select" %></div>
+        <% if @sprints.any? %><div class="mb-3"><%= f.label :sprint_id, "Sprint", class: "form-label" %><%= f.collection_select :sprint_id, @sprints, :id, :name, { include_blank: "Backlog (no sprint)" }, class: "form-select" %></div><% end %>
+        <div class="mb-3"><%= f.label :task_category_id, "Category", class: "form-label" %><%= f.collection_select :task_category_id, @categories, :id, :name, { include_blank: "None" }, class: "form-select" %></div>
+
+        <div class="mb-3"><%= f.label :reporter_id, "Reporter", class: "form-label" %>
+          <% if can_assign %>
+            <%= f.select :reporter_id, options_for_select(@reporter_options.map { |u| [ u.full_name, u.id, { "data-initials" => u.initials } ] }, task.reporter_id || current_user.id), {}, class: "form-select" %>
+            <div class="form-text">Who raised this task. Defaults to you.</div>
+          <% else %>
+            <div class="form-control-plaintext"><%= (task.reporter || current_user).full_name %> <span class="text-muted small">(you)</span></div>
+          <% end %></div>
+        <% if can_assign %>
+          <div class="mb-3"><%= f.label :assignee_ids, "Assignees", class: "form-label" %>
+            <%= f.select :assignee_ids, options_for_select(@member_users.map { |u| [ u.full_name, u.id, { "data-initials" => u.initials, "data-meta" => u.designation.presence } ] }, task.assignee_ids), { include_hidden: true }, multiple: true, class: "form-select",
+                  data: { controller: "multiselect", multiselect_placeholder_value: "Search people…", multiselect_empty_value: "No project member matches" } %>
+            <div class="form-text">Pick one or more project members.</div></div>
+        <% end %>
+        <div class="mb-3"><%= f.label :label_ids, "Labels", class: "form-label" %>
+          <%= f.select :label_ids, options_for_select(@all_labels.map { |l| [ l.name, l.id, { "data-color" => l.color } ] }, task.label_ids), { include_hidden: true }, multiple: true, class: "form-select",
+                data: { controller: "multiselect", multiselect_placeholder_value: "Search labels…", multiselect_empty_value: "No label matches" } %>
+          <div class="form-text"><% if policy(:task_option).manage? %><%= link_to "Manage labels", task_options_path %><% else %>Pick any number of labels.<% end %></div></div>
+
+        <div class="row g-2 mb-3">
+          <div class="col-6"><%= f.label :start_date, class: "form-label" %><%= f.date_field :start_date, class: "form-control" %></div>
+          <div class="col-6"><%= f.label :due_date, "Due date", class: "form-label" %><%= f.date_field :due_date, class: "form-control" %></div>
+        </div>
+        <div class="row g-2">
+          <div class="col-5"><%= f.label :hours_required, "Hours required", class: "form-label" %><%= f.number_field :hours_required, min: 0, step: "0.5", class: "form-control" %></div>
+          <div class="col-7"><%= label_tag :parent_key, "Parent task (key)", class: "form-label" %>
+            <%= text_field_tag :parent_key, params[:parent_key] || task.parent&.key, class: "form-control", placeholder: "e.g. #{@project.code}-12", maxlength: 30, autocomplete: "off" %></div>
+          <div class="col-12 form-text mt-1">Leave the parent empty for a top-level task.</div>
+        </div>
+      </section>
+    </div></aside>
+  </div>
+<% end %>

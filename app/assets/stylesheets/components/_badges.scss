@@ -1,0 +1,24 @@
+.badge-soft { font-weight: 600; font-size: .72rem; padding: .3rem .55rem; border-radius: var(--radius); background: var(--brand-50); color: var(--brand-800); }
+.badge-soft-success { background: #d3f0e1; color: #0d4a30; }
+.badge-soft-muted { background: #ecedf4; color: #4b5070; }
+.badge-soft-warning { background: #fbefd2; color: #7a5413; }
+.badge-soft-danger { background: #f8dcd8; color: #8a2a20; }
+.badge-soft-info { background: #d9ebf3; color: #1d4e68; }
+.avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--brand-200); color: var(--brand-950); display: inline-grid; place-items: center;
+  font-weight: 700; font-size: .75rem; object-fit: cover; flex: none; overflow: hidden;
+  &.avatar-sm { width: 26px; height: 26px; font-size: .62rem; }
+  &.avatar-lg { width: 72px; height: 72px; font-size: 1.4rem; } }
+.status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: #2f9e6e; margin-right: .4rem;
+  &.inactive { background: #9aa0bd; } }
+
+// Task status / label / category chips. Colours come from a fixed palette so no inline styles are needed.
+.chip { display: inline-block; font-weight: 600; font-size: .72rem; padding: .22rem .55rem; border-radius: var(--radius); white-space: nowrap; }
+.chip-slate { background: #e8eaf3; color: #363b5c; }
+.chip-sky { background: #d9ebf3; color: #1d4e68; }
+.chip-indigo { background: var(--brand-100); color: var(--brand-800); }
+.chip-emerald { background: #2f9e6e; color: #fff; }
+.chip-amber { background: #fbefd2; color: #7a5413; }
+.chip-orange { background: #fadfc6; color: #7a3a0c; }
+.chip-rose { background: #f8dcd8; color: #8a2a20; }
+.chip-violet { background: #e6dff5; color: #46307a; }
+.mention { background: var(--brand-50); color: var(--brand-600); font-weight: 600; border-radius: var(--radius); padding: 0 .2rem; }

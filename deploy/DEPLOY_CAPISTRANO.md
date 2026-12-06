@@ -12,8 +12,8 @@ sudo mkdir -p /var/www/tasku && sudo chown deploy: /var/www/tasku
 sudo -u postgres psql -c "CREATE USER tasku WITH PASSWORD 'CHANGE_ME';"
 sudo -u postgres createdb -O tasku tasku_production   # check config/database.yml for the exact db names
 ```
-As `deploy`: install rbenv + ruby-build, then `rbenv install $(cat .ruby-version)` (version in `.ruby-version`) and `gem install bundler`.
-(If the server uses **rvm**, swap `capistrano-rbenv` for `capistrano-rvm` in Gemfile/Capfile/deploy.rb.)
+As `deploy`: install rvm (user install, `~/.rvm`), then `rvm install $(cat .ruby-version)` and `gem install bundler`.
+Then create the wrappers the systemd units use: `rvm creates wrappers on install; check `ls ~/.rvm/wrappers/ruby-$(cat .ruby-version)/bundle` exists (rvm creates it on install).
 Add your SSH key to `deploy`'s `authorized_keys`. If the GitHub repo is private, add a deploy key on the server and change `repo_url` to the `git@github.com:` form.
 
 ## 2. Services and nginx

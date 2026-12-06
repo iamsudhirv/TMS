@@ -11,11 +11,9 @@ set :keep_releases, 5
 set :pty, false
 set :log_level, :info
 
-# Ruby comes from rbenv on the server; the version is read from .ruby-version. Switch to capistrano-rvm if the server uses rvm.
-set :rbenv_type, :user
-set :rbenv_ruby, File.read(".ruby-version").strip
-set :rbenv_prefix, "RBENV_ROOT=#{fetch(:rbenv_path)} RBENV_VERSION=#{fetch(:rbenv_ruby)} #{fetch(:rbenv_path)}/bin/rbenv exec"
-set :rbenv_map_bins, %w[rake gem bundle ruby rails]
+# Ruby comes from rvm on the server (user install in ~/.rvm); the version is read from .ruby-version.
+set :rvm_type, :user
+set :rvm_ruby_version, File.read(".ruby-version").strip
 
 set :rails_env, "production"
 set :bundle_without, "development test"

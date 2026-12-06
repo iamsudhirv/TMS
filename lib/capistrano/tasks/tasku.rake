@@ -34,7 +34,7 @@ namespace :tasku do
   desc "Open a Rails console on the server (run: cap production tasku:console)"
   task :console do
     on roles(:app) do |host|
-      exec "ssh -t #{host.user}@#{host.hostname} 'cd #{current_path} && set -a && . #{shared_path}/.env && set +a && RAILS_ENV=production #{fetch(:rbenv_prefix)} bundle exec rails console'"
+      exec "ssh -t #{host.user}@#{host.hostname} 'cd #{current_path} && source ~/.rvm/scripts/rvm && set -a && . #{shared_path}/.env && set +a && RAILS_ENV=production bundle exec rails console'"
     end
   end
 end

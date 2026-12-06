@@ -8,7 +8,7 @@ User=deploy
 WorkingDirectory=/var/www/tasku/current
 EnvironmentFile=/var/www/tasku/shared/.env
 Environment=RAILS_ENV=production RAILS_LOG_TO_STDOUT=1
-ExecStart=/home/deploy/.rbenv/shims/bundle exec sidekiq -C config/sidekiq.yml
+ExecStart=/home/deploy/.rvm/wrappers/ruby-4.0.10/bundle exec sidekiq -C config/sidekiq.yml
 Restart=always
 RestartSec=3
 

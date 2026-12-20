@@ -87,6 +87,6 @@ gem "rubocop-rspec", "~> 3.10", groups: [ :development, :test ]
 gem "bootstrap", "~> 5.3"
 gem "csv"
 gem "sidekiq-cron", "~> 2.0"
-gem "commonmarker", "~> 2.10" # Markdown for comments and descriptions (raw HTML is never rendered)
+gem "commonmarker", "~> 3.0" # Markdown for comments and descriptions (raw HTML is never rendered)
 
 gem "letter_opener_web", "~> 3.0", group: :development

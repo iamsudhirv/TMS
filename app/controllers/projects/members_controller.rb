@@ -1,4 +1,5 @@
 module Projects
+  # the comments comes here
   class MembersController < ApplicationController
     before_action :set_project
     before_action :set_membership, only: %i[update destroy]
